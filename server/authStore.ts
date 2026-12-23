@@ -8,6 +8,7 @@ import {
   getSupabaseConfigStatus,
   supabaseCheckTables,
   supabaseFetchUsers,
+  supabaseEnsureUserRow,
   supabaseUpsertUsersBatch,
   supabaseDeleteUser,
   supabaseFetchAllDocuments,
@@ -261,7 +262,38 @@ export function isEnvAdminPasswordSet(): boolean {
 export function isAdminClaimed(): boolean {
   if (isEnvAdminPasswordSet()) return true;
   const creds = readCredentials();
-  return Object.values(creds).some((c) => c.role === 'super_admin' && Boolean(c.passwordHash));
+  return Object.values(creds).some(
+    (c) => c.role === 'super_admin' && Boolean(c.passwordHash) && c.passwordHash !== 'env-managed',
+  );
+}
+
+let ensureAdminPromise: Promise<void> | null = null;
+export async function ensureAdminUserInSupabase(): Promise<void> {
+  if (!isSupabaseConfigured()) return;
+  if (ensureAdminPromise) return ensureAdminPromise;
+  const run = async () => {
+    const profile = getDocData(`users/${ADMIN_UID}`);
+    const existingCred = readCredentials()[ADMIN_UID];
+    const now = new Date().toISOString();
+    await supabaseEnsureUserRow({
+      uid: ADMIN_UID,
+      username: existingCred?.username || ADMIN_USERNAME,
+      display_name: existingCred?.displayName || String(profile?.displayName || 'Dilshad (Super Admin)'),
+      role: 'super_admin',
+      status: 'active',
+      password_salt: existingCred?.passwordSalt || 'env-managed',
+      password_hash: existingCred?.passwordHash || 'env-managed',
+      phone: '',
+      bio: String(profile?.bio || 'TourMate Super Admin · Wayanad Organizer'),
+      photo_url: String(profile?.photoURL || ''),
+      created_at: existingCred?.createdAt || String(profile?.joinedAt || now),
+      updated_at: now,
+    });
+  };
+  ensureAdminPromise = run().finally(() => {
+    ensureAdminPromise = null;
+  });
+  return ensureAdminPromise;
 }
 
 export function createSession(rec: {
@@ -286,6 +318,9 @@ export function createSession(rec: {
   sessions.set(th, sess);
 
   runBgSupabase(async () => {
+    if (sess.uid === ADMIN_UID) {
+      await ensureAdminUserInSupabase();
+    }
     await supabaseUpsertSession({
       token_hash: sess.tokenHash,
       uid: sess.uid,
@@ -658,6 +693,9 @@ export async function initStoreBackend(): Promise<void> {
     }
 
     supabaseReady = true;
+    await ensureAdminUserInSupabase().catch((err) => {
+      console.warn('Could not ensure admin row in Supabase:', err instanceof Error ? err.message : String(err));
+    });
     console.log(`Database mode: Supabase PRIMARY connected (${sbUsers.length} users, ${sbDocs.length} docs, ${sbSessions.length} sessions).`);
   } catch (err) {
     supabaseReady = false;

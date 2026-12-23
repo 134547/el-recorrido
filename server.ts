@@ -15,6 +15,7 @@ import {
   initStoreBackend,
   getDatabaseStatus,
   ensureSeededDefaults,
+  ensureAdminUserInSupabase,
   isEnvAdminPasswordSet,
   isAdminClaimed,
   normalizeUsername,
@@ -324,12 +325,17 @@ async function startServer() {
     const logId = newDocId();
     setDocData(`loginLogs/${logId}`, { id: logId, ...row });
     if (isSupabaseConfigured() && getDatabaseStatus().supabaseReady) {
-      supabaseRecordLoginLog(row).catch((err) => {
+      (async () => {
+        if (entry.uid === ADMIN_UID) {
+          await ensureAdminUserInSupabase();
+        }
+        await supabaseRecordLoginLog(row);
+        if (entry.status === 'success' && entry.uid) {
+          await supabaseRecordUserLoginSuccess(entry.uid, now).catch(() => {});
+        }
+      })().catch((err) => {
         console.error('Supabase login log sync failed:', err instanceof Error ? err.message : String(err));
       });
-      if (entry.status === 'success' && entry.uid) {
-        supabaseRecordUserLoginSuccess(entry.uid, now).catch(() => {});
-      }
     }
   }
 

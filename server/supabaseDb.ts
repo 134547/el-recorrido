@@ -234,6 +234,18 @@ export async function supabaseUpsertUser(user: SupabaseUserRow): Promise<void> {
   }
 }
 
+export async function supabaseEnsureUserRow(user: SupabaseUserRow): Promise<void> {
+  if (!isSupabaseConfigured()) return;
+  const res = await sbFetch('/rest/v1/app_users?on_conflict=uid', {
+    method: 'POST',
+    headers: getHeaders({ Prefer: 'resolution=ignore-duplicates,return=minimal' }),
+    body: JSON.stringify(user),
+  });
+  if (!res.ok) {
+    throw new Error(`Supabase ensure user failed (${res.status}): ${redactSecret(await res.text())}`);
+  }
+}
+
 export async function supabaseUpsertUsersBatch(users: SupabaseUserRow[]): Promise<void> {
   if (!isSupabaseConfigured() || users.length === 0) return;
   const chunkSize = 100;
@@ -430,23 +442,33 @@ export async function supabaseDeleteExpiredSessions(nowIso: string): Promise<voi
 // ---------------------------------------------------------
 export async function supabaseRecordLoginLog(entry: SupabaseLoginLogRow): Promise<void> {
   if (!isSupabaseConfigured()) return;
+  const payload = {
+    uid: entry.uid || null,
+    username: entry.username,
+    display_name: entry.display_name,
+    role: entry.role,
+    status: entry.status,
+    reason: entry.reason || '',
+    ip_address: entry.ip_address || '',
+    user_agent: (entry.user_agent || '').slice(0, 240),
+    logged_in_at: entry.logged_in_at,
+  };
   const res = await sbFetch('/rest/v1/login_logs', {
     method: 'POST',
     headers: getHeaders({ Prefer: 'return=minimal' }),
-    body: JSON.stringify({
-      uid: entry.uid || null,
-      username: entry.username,
-      display_name: entry.display_name,
-      role: entry.role,
-      status: entry.status,
-      reason: entry.reason || '',
-      ip_address: entry.ip_address || '',
-      user_agent: (entry.user_agent || '').slice(0, 240),
-      logged_in_at: entry.logged_in_at,
-    }),
+    body: JSON.stringify(payload),
   });
   if (!res.ok) {
-    throw new Error(`Supabase insert login_log failed (${res.status}): ${redactSecret(await res.text())}`);
+    const text = redactSecret(await res.text());
+    if (res.status === 409 && text.includes('23503') && payload.uid) {
+      const retry = await sbFetch('/rest/v1/login_logs', {
+        method: 'POST',
+        headers: getHeaders({ Prefer: 'return=minimal' }),
+        body: JSON.stringify({ ...payload, uid: null }),
+      });
+      if (retry.ok) return;
+    }
+    throw new Error(`Supabase insert login_log failed (${res.status}): ${text}`);
   }
 }
 
