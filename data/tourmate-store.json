@@ -1,40 +1,76 @@
 {
-  "settings": {
-    "global": {
-      "appName": "TourMate",
-      "guestGalleryEnabled": true,
-      "publicDownloadEnabled": true,
-      "originalDownloadEnabled": true,
-      "aiFaceRecognitionEnabled": true,
-      "maxUploadSizeMb": 25,
-      "storageQuotaMb": 2000,
-      "activeTourId": "wayanad-2025",
-      "updatedAt": "2026-12-22T06:49:34.944Z"
-    }
-  },
-  "users": {
-    "super-admin-dilshad": {
-      "uid": "super-admin-dilshad",
-      "displayName": "Dilshad Ansari",
-      "username": "dilshad1345",
-      "role": "super_admin",
-      "status": "active",
-      "bio": "TourMate Super Admin · Wayanad Organizer",
-      "photoURL": "https://ik.imagekit.io/zs262b9jb/tourmate/image_1779798056155_dt_riCAzy.jpg",
-      "locationSharingEnabled": false,
-      "faceConsent": false,
-      "joinedAt": "2026-12-22T06:49:34.945Z",
-      "updatedAt": "2026-12-22T07:03:29.955Z"
-    }
-  },
-  "users/super-admin-dilshad/private": {
-    "info": {
-      "uid": "super-admin-dilshad",
-      "email": "",
-      "phone": "7209629509",
-      "birthday": "2008-08-12",
-      "emergencyContact": "7209629509",
-      "updatedAt": "2026-12-22T07:03:18.932Z"
+  "activityLogs": {
+    "1cbee0150c923fb635d7": {
+      "action": "Uploaded AQOlkjgYImsIIJXJf43pN1SlJeSRLHMug6WgMhbZY8WGBNKpMdcIlNfXrXAXrlIUjFp1nrE3g8SYkkZTTkFGejTES2CgV8Ow _6_.mp4 to the gallery",
+      "actorId": "super-admin-dilshad",
+      "category": "photo",
+      "actorName": "Dilshad Ansari",
+      "createdAt": "2026-12-22T07:16:49.860Z",
+      "actorPhoto": "https://ik.imagekit.io/zs262b9jb/tourmate/image_1779798056155_dt_riCAzy.jpg"
+    },
+    "38488f25d21f49f958d1": {
+      "action": "Uploaded 1000021064.jpg to the gallery",
+      "actorId": "super-admin-dilshad",
+      "category": "photo",
+      "actorName": "Dilshad Ansari",
+      "createdAt": "2026-12-22T07:14:08.051Z",
+      "actorPhoto": "https://ik.imagekit.io/zs262b9jb/tourmate/image_1779798056155_dt_riCAzy.jpg"
+    },
+    "61ba365efe9362fd7946": {
+      "action": "Uploaded SIMA Metallic Hero Emblem.png to the gallery",
+      "actorId": "super-admin-dilshad",
+      "category": "photo",
+      "actorName": "Dilshad Ansari",
+      "createdAt": "2026-12-22T07:16:57.581Z",
+      "actorPhoto": "https://ik.imagekit.io/zs262b9jb/tourmate/image_1779798056155_dt_riCAzy.jpg"
+    },
+    "7d097129d82b3e4a2a63": {
+      "action": "Uploaded USWA Studios Cinematic Logo.png to the gallery",
+      "actorId": "super-admin-dilshad",
+      "category": "photo",
+      "actorName": "Dilshad Ansari",
+      "createdAt": "2026-12-22T07:16:54.351Z",
+      "actorPhoto": "https://ik.imagekit.io/zs262b9jb/tourmate/image_1779798056155_dt_riCAzy.jpg"
+    },
+    "82b9f0ceb219ffc14555": {
+      "action": "Uploaded download.jpg to the gallery",
+      "actorId": "super-admin-dilshad",
+      "category": "photo",
+      "actorName": "Dilshad Ansari",
+      "createdAt": "2026-12-22T07:16:44.340Z",
+      "actorPhoto": "https://ik.imagekit.io/zs262b9jb/tourmate/image_1779798056155_dt_riCAzy.jpg"
+    },
+    "94f8583b393d61403639": {
+      "action": "Uploaded 1000021064.jpg to the gallery",
+      "actorId": "super-admin-dilshad",
+      "category": "photo",
+      "actorName": "Dilshad Ansari",
+      "createdAt": "2026-12-22T07:16:40.339Z",
+      "actorPhoto": "https://ik.imagekit.io/zs262b9jb/tourmate/image_1779798056155_dt_riCAzy.jpg"
+    },
+    "c07d9577990e4baa86d4": {
+      "action": "Uploaded image_1779798056155.jpg to the gallery",
+      "actorId": "super-admin-dilshad",
+      "category": "photo",
+      "actorName": "Dilshad Ansari",
+      "createdAt": "2026-12-22T07:16:42.257Z",
+      "actorPhoto": "https://ik.imagekit.io/zs262b9jb/tourmate/image_1779798056155_dt_riCAzy.jpg"
+    },
+    "cf3491ee8b27298c3960": {
+      "action": "Uploaded image_1779798056155.jpg to the gallery",
+      "actorId": "super-admin-dilshad",
+      "category": "photo",
+      "actorName": "Dilshad Ansari",
+      "createdAt": "2026-12-22T07:06:05.916Z",
+      "actorPhoto": "https://ik.imagekit.io/zs262b9jb/tourmate/image_1779798056155_dt_riCAzy.jpg"
+    },
+    "fe4fdd34f9d73f1af335": {
+      "action": "Uploaded grand-city-0.jpg to the gallery",
+      "actorId": "super-admin-dilshad",
+      "category": "photo",
+      "actorName": "Dilshad Ansari",
+      "createdAt": "2026-12-22T07:16:51.799Z",
+      "actorPhoto": "https://ik.imagekit.io/zs262b9jb/tourmate/image_1779798056155_dt_riCAzy.jpg"
     }
   },
   "admins": {
@@ -44,570 +80,1116 @@
       "grantedAt": "2026-12-22T06:49:34.945Z"
     }
   },
-  "tours": {
-    "wayanad-2025": {
-      "title": "Wayanad Friends Trip",
-      "location": "Wayanad, Kerala, India",
-      "coverImage": "/src/assets/images/wayanad_hero_splash_1797785514129.jpg",
-      "startDate": "2026-12-22",
-      "endDate": "2026-12-23",
-      "progress": 35,
-      "description": "A 2-day private friends tour through the misty tea estates, waterfalls, and mountain peaks of Wayanad.",
-      "hotelInfo": "Green Mist Resort, Kalpetta — Check-in 01:00 PM",
-      "meetingPoint": "Kozhikode Railway Station (Main Gate) at 06:30 AM",
-      "travelDetails": "Private Tempo Traveller (AC, 26-seater)",
-      "emergencyInfo": "Kerala Police: 112 · Ambulance: 108",
-      "tourRules": "Keep time at stops, stay together on trails, no littering, keep live GPS opt-in.",
-      "totalBudget": 84000,
-      "status": "upcoming",
-      "createdBy": "super-admin-dilshad",
-      "createdAt": "2026-12-22T06:49:34.946Z",
-      "updatedAt": "2026-12-22T06:49:34.946Z"
+  "conversations": {
+    "dm_super-admin-_usr_3e2e5cc3": {
+      "mutedBy": [],
+      "createdAt": "2026-12-22T10:05:03.228Z",
+      "archivedBy": [],
+      "lastSenderId": "super-admin-dilshad",
+      "lastMessageAt": "2026-12-22T10:05:06.861Z",
+      "participantIds": [
+        "super-admin-dilshad",
+        "usr_3e2e5cc3ee34646025d8"
+      ],
+      "lastMessageText": "hello"
     }
   },
-  "tours/wayanad-2025/routes": {
-    "stop_1": {
-      "tourId": "wayanad-2025",
-      "name": "Lakkidi Viewpoint (Start)",
-      "lat": 11.5125,
-      "lng": 76.0209,
-      "category": "start",
-      "distanceLabel": "0 km",
-      "etaLabel": "Start",
-      "order": 1,
-      "updatedAt": "2026-12-22T06:49:34.946Z"
-    },
-    "stop_2": {
-      "tourId": "wayanad-2025",
-      "name": "Chembra Peak Base",
-      "lat": 11.5162,
-      "lng": 76.0897,
-      "category": "attraction",
-      "distanceLabel": "14 km",
-      "etaLabel": "28 min",
-      "order": 2,
-      "updatedAt": "2026-12-22T06:49:34.946Z"
-    },
-    "stop_3": {
-      "tourId": "wayanad-2025",
-      "name": "Banasura Sagar Dam",
-      "lat": 11.6701,
-      "lng": 75.9577,
-      "category": "attraction",
-      "distanceLabel": "44 km",
-      "etaLabel": "1h 10m",
-      "order": 3,
-      "updatedAt": "2026-12-22T06:49:34.946Z"
-    },
-    "stop_4": {
-      "tourId": "wayanad-2025",
-      "name": "Soochipara Waterfalls",
-      "lat": 11.5117,
-      "lng": 76.1636,
-      "category": "attraction",
-      "distanceLabel": "62 km",
-      "etaLabel": "1h 35m",
-      "order": 4,
-      "updatedAt": "2026-12-22T06:49:34.946Z"
-    },
-    "stop_5": {
-      "tourId": "wayanad-2025",
-      "name": "Edakkal Caves",
-      "lat": 11.6267,
-      "lng": 76.2345,
-      "category": "end",
-      "distanceLabel": "78 km",
-      "etaLabel": "2h 05m",
-      "order": 5,
-      "updatedAt": "2026-12-22T06:49:34.946Z"
-    }
-  },
-  "tours/wayanad-2025/itinerary": {
-    "itin_1": {
-      "tourId": "wayanad-2025",
-      "day": 1,
-      "dateLabel": "Day 1",
-      "time": "06:30 AM",
-      "title": "Departure from Kozhikode",
-      "location": "Kozhikode Station",
-      "category": "departure",
-      "notes": "",
-      "completed": false,
-      "order": 1,
-      "updatedAt": "2026-12-22T06:49:34.946Z"
-    },
-    "itin_2": {
-      "tourId": "wayanad-2025",
-      "day": 1,
-      "dateLabel": "Day 1",
-      "time": "09:00 AM",
-      "title": "Lakkidi Viewpoint",
-      "location": "Thamarassery Churam",
-      "category": "attraction",
-      "notes": "",
-      "completed": false,
-      "order": 2,
-      "updatedAt": "2026-12-22T06:49:34.946Z"
-    },
-    "itin_3": {
-      "tourId": "wayanad-2025",
-      "day": 1,
-      "dateLabel": "Day 1",
-      "time": "11:30 AM",
-      "title": "Chembra Peak Base",
-      "location": "Meppadi",
-      "category": "attraction",
-      "notes": "",
-      "completed": false,
-      "order": 3,
-      "updatedAt": "2026-12-22T06:49:34.946Z"
-    },
-    "itin_4": {
-      "tourId": "wayanad-2025",
-      "day": 1,
-      "dateLabel": "Day 1",
-      "time": "04:00 PM",
-      "title": "Banasura Sagar Dam",
-      "location": "Padinjarathara",
-      "category": "attraction",
-      "notes": "",
-      "completed": false,
-      "order": 4,
-      "updatedAt": "2026-12-22T06:49:34.946Z"
-    },
-    "itin_5": {
-      "tourId": "wayanad-2025",
-      "day": 2,
-      "dateLabel": "Day 2",
-      "time": "08:30 AM",
-      "title": "Edakkal Caves",
-      "location": "Ambukuthi Hills",
-      "category": "attraction",
-      "notes": "",
-      "completed": false,
-      "order": 5,
-      "updatedAt": "2026-12-22T06:49:34.946Z"
-    },
-    "itin_6": {
-      "tourId": "wayanad-2025",
-      "day": 2,
-      "dateLabel": "Day 2",
-      "time": "12:00 PM",
-      "title": "Soochipara Waterfalls",
-      "location": "Vellarimala",
-      "category": "attraction",
-      "notes": "",
-      "completed": false,
-      "order": 6,
-      "updatedAt": "2026-12-22T06:49:34.946Z"
-    },
-    "itin_7": {
-      "tourId": "wayanad-2025",
-      "day": 2,
-      "dateLabel": "Day 2",
-      "time": "04:30 PM",
-      "title": "Return Journey",
-      "location": "Wayanad → Kozhikode",
-      "category": "return",
-      "notes": "",
-      "completed": false,
-      "order": 7,
-      "updatedAt": "2026-12-22T06:49:34.946Z"
-    }
-  },
-  "tours/wayanad-2025/announcements": {
-    "welcome": {
-      "tourId": "wayanad-2025",
-      "title": "Welcome to TourMate!",
-      "body": "Upload unlimited photos in the 5-column Gallery, share files in Group Chat, and follow our live roadmap on Map.",
-      "priority": "important",
-      "authorId": "super-admin-dilshad",
-      "authorName": "Dilshad (Super Admin)",
-      "createdAt": "2026-12-22T06:49:34.946Z"
+  "conversations/dm_super-admin-_usr_3e2e5cc3/messages": {
+    "1aee0410e951b1209042": {
+      "text": "hello",
+      "deleted": false,
+      "senderId": "super-admin-dilshad",
+      "createdAt": "2026-12-22T10:05:06.861Z",
+      "mediaType": "none",
+      "reactions": {},
+      "replyToId": "",
+      "senderName": "Dilshad Ansari",
+      "replyToText": "",
+      "senderPhoto": "https://ik.imagekit.io/zs262b9jb/tourmate/image_1779798056155_dt_riCAzy.jpg"
     }
   },
   "groups": {
     "wayanad-main-group": {
       "name": "Afnan Friends",
-      "description": "Official Afnan Friends group chat for updates, polls & photos.",
       "photoURL": "/afnan-logo.png",
-      "isMainGroup": true,
+      "createdAt": "2026-12-22T06:49:34.946Z",
       "createdBy": "super-admin-dilshad",
+      "description": "Official crew group chat for updates, polls & photos.",
+      "isMainGroup": true,
       "memberCount": 1,
-      "pinnedMessage": "Welcome to Afnan Friends!",
-      "lastMessageText": "Shared 1 file(s)",
       "lastMessageAt": "2026-12-22T07:06:17.443Z",
-      "createdAt": "2026-12-22T06:49:34.946Z"
+      "pinnedMessage": "Welcome to our Wayanad Trip!",
+      "lastMessageText": "Shared 1 file(s)"
     }
   },
   "groups/wayanad-main-group/members": {
     "super-admin-dilshad": {
       "uid": "super-admin-dilshad",
-      "displayName": "Dilshad (Super Admin)",
       "role": "admin",
       "muted": false,
-      "joinedAt": "2026-12-22T06:49:34.946Z"
+      "joinedAt": "2026-12-22T06:49:34.946Z",
+      "displayName": "Dilshad (Super Admin)"
+    },
+    "usr_07d9aae7ea7e82b51831": {
+      "uid": "usr_07d9aae7ea7e82b51831",
+      "role": "member",
+      "muted": false,
+      "joinedAt": "2026-12-23T05:39:09.600Z",
+      "displayName": "Rehan"
+    },
+    "usr_2cfe8231abbc29833f7d": {
+      "uid": "usr_2cfe8231abbc29833f7d",
+      "role": "member",
+      "muted": false,
+      "joinedAt": "2026-12-23T05:39:09.600Z",
+      "displayName": "Zahid"
+    },
+    "usr_3a1350589e4b55950f04": {
+      "uid": "usr_3a1350589e4b55950f04",
+      "role": "member",
+      "muted": false,
+      "joinedAt": "2026-12-23T05:39:09.600Z",
+      "displayName": "Ulfat"
+    },
+    "usr_4492326d0dd17df09509": {
+      "uid": "usr_4492326d0dd17df09509",
+      "role": "member",
+      "muted": false,
+      "joinedAt": "2026-12-23T05:39:09.600Z",
+      "displayName": "Faizan"
+    },
+    "usr_4a587379bb05cf0bd0ce": {
+      "uid": "usr_4a587379bb05cf0bd0ce",
+      "role": "member",
+      "muted": false,
+      "joinedAt": "2026-12-23T05:39:09.600Z",
+      "displayName": "Manazrul"
+    },
+    "usr_52cad02e0877e5174496": {
+      "uid": "usr_52cad02e0877e5174496",
+      "role": "member",
+      "muted": false,
+      "joinedAt": "2026-12-23T05:39:09.600Z",
+      "displayName": "Shahbaz"
+    },
+    "usr_5bb5e13796835505fed6": {
+      "uid": "usr_5bb5e13796835505fed6",
+      "role": "member",
+      "muted": false,
+      "joinedAt": "2026-12-23T05:39:09.600Z",
+      "displayName": "Ataullah"
+    },
+    "usr_b6aa4c833683adc15f03": {
+      "uid": "usr_b6aa4c833683adc15f03",
+      "role": "member",
+      "muted": false,
+      "joinedAt": "2026-12-23T05:39:09.600Z",
+      "displayName": "Munavvar"
+    },
+    "usr_c55bc032daf93d8532ff": {
+      "uid": "usr_c55bc032daf93d8532ff",
+      "role": "member",
+      "muted": false,
+      "joinedAt": "2026-12-23T05:39:09.600Z",
+      "displayName": "Ayan"
+    },
+    "usr_c9555145535ba3944067": {
+      "uid": "usr_c9555145535ba3944067",
+      "role": "member",
+      "muted": false,
+      "joinedAt": "2026-12-23T05:39:09.600Z",
+      "displayName": "Junaid"
+    },
+    "usr_db469e2d9d28ef0a11c9": {
+      "uid": "usr_db469e2d9d28ef0a11c9",
+      "role": "member",
+      "muted": false,
+      "joinedAt": "2026-12-23T05:39:09.600Z",
+      "displayName": "Hasan"
+    },
+    "usr_db78ad355ac58579f72a": {
+      "uid": "usr_db78ad355ac58579f72a",
+      "role": "member",
+      "muted": false,
+      "joinedAt": "2026-12-23T05:39:09.600Z",
+      "displayName": "Saddam"
+    },
+    "usr_e01f310b2c36ec53bf46": {
+      "uid": "usr_e01f310b2c36ec53bf46",
+      "role": "member",
+      "muted": false,
+      "joinedAt": "2026-12-23T05:39:09.600Z",
+      "displayName": "Nasir"
+    },
+    "usr_e4acbc2d3481a2771255": {
+      "uid": "usr_e4acbc2d3481a2771255",
+      "role": "member",
+      "muted": false,
+      "joinedAt": "2026-12-23T05:39:09.600Z",
+      "displayName": "Sadan"
+    },
+    "usr_f00e6f1e62db41abbd7e": {
+      "uid": "usr_f00e6f1e62db41abbd7e",
+      "role": "member",
+      "muted": false,
+      "joinedAt": "2026-12-23T05:39:09.600Z",
+      "displayName": "Swadique"
+    },
+    "usr_fcb9f1b90c3df6181e34": {
+      "uid": "usr_fcb9f1b90c3df6181e34",
+      "role": "member",
+      "muted": false,
+      "joinedAt": "2026-12-23T05:39:09.600Z",
+      "displayName": "Zaid"
     }
   },
   "groups/wayanad-main-group/messages": {
-    "9626965f73929fa9f232": {
-      "senderId": "super-admin-dilshad",
-      "senderName": "Dilshad Ansari",
-      "senderPhoto": "https://ik.imagekit.io/zs262b9jb/tourmate/image_1779798056155_dt_riCAzy.jpg",
-      "text": "hello",
-      "mediaType": "none",
-      "replyToId": "",
-      "replyToText": "",
-      "deleted": false,
-      "reactions": {},
-      "createdAt": "2026-12-22T07:05:42.637Z"
-    },
     "2b4eec76380ea303ab55": {
-      "senderId": "super-admin-dilshad",
-      "senderName": "Dilshad Ansari",
-      "senderPhoto": "https://ik.imagekit.io/zs262b9jb/tourmate/image_1779798056155_dt_riCAzy.jpg",
       "text": "image 1779798056155",
+      "deleted": false,
       "mediaUrl": "https://ik.imagekit.io/zs262b9jb/tourmate/image_1779798056155_0QW3X19VW.jpg",
+      "senderId": "super-admin-dilshad",
+      "createdAt": "2026-12-22T07:06:17.443Z",
       "mediaName": "image 1779798056155",
       "mediaSize": 39358,
       "mediaType": "gallery_ref",
-      "galleryMediaId": "aaaca7be14dadb049377",
+      "reactions": {},
+      "replyToId": "",
+      "senderName": "Dilshad Ansari",
       "attachments": [
         {
           "id": "aaaca7be14dadb049377",
-          "galleryMediaId": "aaaca7be14dadb049377",
-          "fileId": "6b2a215dead997d09a97c802",
-          "name": "image 1779798056155",
           "url": "https://ik.imagekit.io/zs262b9jb/tourmate/image_1779798056155_0QW3X19VW.jpg",
+          "kind": "gallery_ref",
+          "name": "image 1779798056155",
+          "fileId": "6b2a215dead997d09a97c802",
           "mimeType": "image/jpeg",
           "sizeBytes": 39358,
-          "kind": "gallery_ref"
+          "galleryMediaId": "aaaca7be14dadb049377"
         }
       ],
-      "replyToId": "",
       "replyToText": "",
+      "senderPhoto": "https://ik.imagekit.io/zs262b9jb/tourmate/image_1779798056155_dt_riCAzy.jpg",
+      "galleryMediaId": "aaaca7be14dadb049377"
+    },
+    "9626965f73929fa9f232": {
+      "text": "hello",
       "deleted": false,
+      "senderId": "super-admin-dilshad",
+      "createdAt": "2026-12-22T07:05:42.637Z",
+      "mediaType": "none",
       "reactions": {},
-      "createdAt": "2026-12-22T07:06:17.443Z"
+      "replyToId": "",
+      "senderName": "Dilshad Ansari",
+      "replyToText": "",
+      "senderPhoto": "https://ik.imagekit.io/zs262b9jb/tourmate/image_1779798056155_dt_riCAzy.jpg"
+    }
+  },
+  "loginLogs": {
+    "2943918826b7bc3b1739": {
+      "id": "2943918826b7bc3b1739",
+      "uid": "super-admin-dilshad",
+      "role": "super_admin",
+      "reason": "Wrong password",
+      "status": "failed",
+      "username": "dilshad1345",
+      "ip_address": "169.254.169.126",
+      "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36",
+      "display_name": "Super Admin",
+      "logged_in_at": "2026-12-23T05:25:34.296Z"
+    },
+    "45a296e0271cd0183b8e": {
+      "id": "45a296e0271cd0183b8e",
+      "uid": "super-admin-dilshad",
+      "role": "super_admin",
+      "reason": "",
+      "status": "success",
+      "username": "dilshad1345",
+      "ip_address": "169.254.169.126",
+      "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36",
+      "display_name": "Dilshad Ansari",
+      "logged_in_at": "2026-12-23T05:12:34.191Z"
+    },
+    "a7968b9e1a6f40d8a285": {
+      "id": "a7968b9e1a6f40d8a285",
+      "uid": "super-admin-dilshad",
+      "role": "super_admin",
+      "reason": "",
+      "status": "success",
+      "username": "dilshad1345",
+      "ip_address": "169.254.169.126",
+      "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36",
+      "display_name": "Dilshad Ansari",
+      "logged_in_at": "2026-12-23T03:29:51.571Z"
+    },
+    "f1a5b70e0a404d190941": {
+      "id": "f1a5b70e0a404d190941",
+      "uid": "super-admin-dilshad",
+      "role": "super_admin",
+      "reason": "",
+      "status": "success",
+      "username": "dilshad1345",
+      "ip_address": "169.254.169.126",
+      "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36",
+      "display_name": "Dilshad Ansari",
+      "logged_in_at": "2026-12-23T05:25:40.330Z"
+    },
+    "a919823fe49f64ae0f9c": {
+      "id": "a919823fe49f64ae0f9c",
+      "uid": "usr_f00e6f1e62db41abbd7e",
+      "username": "sadik",
+      "display_name": "Swadique",
+      "role": "member",
+      "status": "success",
+      "reason": "",
+      "ip_address": "127.0.0.1",
+      "user_agent": "node",
+      "logged_in_at": "2026-12-23T05:44:53.178Z"
+    },
+    "760e461b44fe28d2b93a": {
+      "id": "760e461b44fe28d2b93a",
+      "uid": "usr_3a1350589e4b55950f04",
+      "username": "ulfat",
+      "display_name": "Ulfat",
+      "role": "member",
+      "status": "success",
+      "reason": "",
+      "ip_address": "127.0.0.1",
+      "user_agent": "node",
+      "logged_in_at": "2026-12-23T05:44:53.286Z"
     }
   },
   "media": {
-    "aaaca7be14dadb049377": {
-      "tourId": "wayanad-2025",
-      "title": "image 1779798056155",
-      "url": "https://ik.imagekit.io/zs262b9jb/tourmate/image_1779798056155_0QW3X19VW.jpg",
-      "fileId": "6b2a215dead997d09a97c802",
-      "mediaType": "photo",
-      "mimeType": "image/jpeg",
-      "originalName": "image_1779798056155.jpg",
-      "albumId": "",
-      "uploaderId": "super-admin-dilshad",
-      "uploaderName": "Dilshad Ansari",
-      "uploaderPhoto": "https://ik.imagekit.io/zs262b9jb/tourmate/image_1779798056155_dt_riCAzy.jpg",
-      "sizeBytes": 39358,
-      "caption": "",
-      "locationName": "Wayanad, Kerala",
+    "03abee157408e3717eb7": {
+      "url": "https://ik.imagekit.io/zs262b9jb/tourmate/grand-city-0_sjhRbGTwe.jpg",
       "tags": [],
-      "faceLabels": [],
-      "detectedFacesCount": 0,
-      "favoriteBy": [],
-      "likesCount": 0,
-      "commentsCount": 0,
-      "isContestEntry": false,
-      "contestVotes": 0,
-      "isPublic": true,
-      "isDeleted": false,
-      "uploadedAt": "2026-12-22T07:06:05.750Z"
-    },
-    "7c7719c47d4dcf347248": {
+      "title": "grand city 0",
+      "fileId": "6b2a23e3ead997d09abd35b4",
       "tourId": "wayanad-2025",
-      "title": "1000021064",
-      "url": "https://ik.imagekit.io/zs262b9jb/tourmate/1000021064_SGK3qA7qq.jpg",
-      "fileId": "6b2a233fead997d09ab48a1d",
-      "mediaType": "photo",
-      "mimeType": "image/jpeg",
-      "originalName": "1000021064.jpg",
       "albumId": "",
-      "uploaderId": "super-admin-dilshad",
-      "uploaderName": "Dilshad Ansari",
-      "uploaderPhoto": "https://ik.imagekit.io/zs262b9jb/tourmate/image_1779798056155_dt_riCAzy.jpg",
-      "sizeBytes": 2756699,
       "caption": "",
-      "locationName": "Wayanad, Kerala",
-      "tags": [],
-      "faceLabels": [],
-      "detectedFacesCount": 0,
-      "favoriteBy": [],
-      "likesCount": 0,
-      "commentsCount": 0,
-      "isContestEntry": false,
-      "contestVotes": 0,
       "isPublic": true,
-      "isDeleted": false,
-      "uploadedAt": "2026-12-22T07:14:07.907Z"
-    },
-    "5004dcf60619a9146dbc": {
-      "tourId": "wayanad-2025",
-      "title": "1000021064",
-      "url": "https://ik.imagekit.io/zs262b9jb/tourmate/1000021064_86TK9jHTn.jpg",
-      "fileId": "6b2a23d7ead997d09abcc496",
-      "mediaType": "photo",
       "mimeType": "image/jpeg",
-      "originalName": "1000021064.jpg",
-      "albumId": "",
-      "uploaderId": "super-admin-dilshad",
-      "uploaderName": "Dilshad Ansari",
-      "uploaderPhoto": "https://ik.imagekit.io/zs262b9jb/tourmate/image_1779798056155_dt_riCAzy.jpg",
-      "sizeBytes": 2756699,
-      "caption": "",
-      "locationName": "Wayanad, Kerala",
-      "tags": [],
-      "faceLabels": [],
-      "detectedFacesCount": 0,
-      "favoriteBy": [],
-      "likesCount": 0,
-      "commentsCount": 0,
-      "isContestEntry": false,
-      "contestVotes": 0,
-      "isPublic": true,
       "isDeleted": true,
-      "uploadedAt": "2026-12-22T07:16:40.207Z"
+      "mediaType": "photo",
+      "sizeBytes": 47601,
+      "faceLabels": [],
+      "favoriteBy": [],
+      "likesCount": 0,
+      "uploadedAt": "2026-12-22T07:16:51.667Z",
+      "uploaderId": "super-admin-dilshad",
+      "contestVotes": 0,
+      "locationName": "Wayanad, Kerala",
+      "originalName": "grand-city-0.jpg",
+      "uploaderName": "Dilshad Ansari",
+      "commentsCount": 0,
+      "uploaderPhoto": "https://ik.imagekit.io/zs262b9jb/tourmate/image_1779798056155_dt_riCAzy.jpg",
+      "isContestEntry": false,
+      "detectedFacesCount": 0
     },
     "2f82b2d5f4e5d84cd2ba": {
-      "tourId": "wayanad-2025",
-      "title": "image 1779798056155",
       "url": "https://ik.imagekit.io/zs262b9jb/tourmate/image_1779798056155_WXuAdEXHD.jpg",
+      "tags": [],
+      "title": "image 1779798056155",
       "fileId": "6b2a23d9ead997d09abcdffc",
-      "mediaType": "photo",
-      "mimeType": "image/jpeg",
-      "originalName": "image_1779798056155.jpg",
+      "tourId": "wayanad-2025",
       "albumId": "",
-      "uploaderId": "super-admin-dilshad",
-      "uploaderName": "Dilshad Ansari",
-      "uploaderPhoto": "https://ik.imagekit.io/zs262b9jb/tourmate/image_1779798056155_dt_riCAzy.jpg",
+      "caption": "",
+      "isPublic": true,
+      "mimeType": "image/jpeg",
+      "isDeleted": true,
+      "mediaType": "photo",
       "sizeBytes": 39358,
-      "caption": "",
-      "locationName": "Wayanad, Kerala",
-      "tags": [],
       "faceLabels": [],
-      "detectedFacesCount": 0,
       "favoriteBy": [],
       "likesCount": 0,
-      "commentsCount": 0,
-      "isContestEntry": false,
-      "contestVotes": 0,
-      "isPublic": true,
-      "isDeleted": true,
-      "uploadedAt": "2026-12-22T07:16:42.130Z"
-    },
-    "790f7ec9e178a7f2baae": {
-      "tourId": "wayanad-2025",
-      "title": "download",
-      "url": "https://ik.imagekit.io/zs262b9jb/tourmate/download_4RFDx0DLi.jpg",
-      "fileId": "6b2a23dcead997d09abcf218",
-      "mediaType": "photo",
-      "mimeType": "image/jpeg",
-      "originalName": "download.jpg",
-      "albumId": "",
+      "uploadedAt": "2026-12-22T07:16:42.130Z",
       "uploaderId": "super-admin-dilshad",
-      "uploaderName": "Dilshad Ansari",
-      "uploaderPhoto": "https://ik.imagekit.io/zs262b9jb/tourmate/image_1779798056155_dt_riCAzy.jpg",
-      "sizeBytes": 114116,
-      "caption": "",
-      "locationName": "Wayanad, Kerala",
-      "tags": [],
-      "faceLabels": [],
-      "detectedFacesCount": 0,
-      "favoriteBy": [],
-      "likesCount": 0,
-      "commentsCount": 0,
-      "isContestEntry": false,
       "contestVotes": 0,
-      "isPublic": true,
-      "isDeleted": true,
-      "uploadedAt": "2026-12-22T07:16:44.210Z"
-    },
-    "4f6f3de6acee9f59cf6f": {
-      "tourId": "wayanad-2025",
-      "title": "AQOlkjgYImsIIJXJf43pN1SlJeSRLHMug6WgMhbZY8WGBNKpMdcIlNfXrXAXrlIUjFp1nrE3g8SYkkZTTkFGejTES2CgV8Ow  6 ",
-      "url": "https://ik.imagekit.io/zs262b9jb/tourmate/AQOlkjgYImsIIJXJf43pN1SlJeSRLHMug6WgMhbZY8WGBNKpMdcIlNfXrXAXrlIUjFp1nrE3g8SYkkZTTkFGejTES2CgV8Ow__6__XG5z3d3AF.mp4",
-      "fileId": "6b2a23e0ead997d09abd1cd1",
-      "mediaType": "video",
-      "mimeType": "video/mp4",
-      "originalName": "AQOlkjgYImsIIJXJf43pN1SlJeSRLHMug6WgMhbZY8WGBNKpMdcIlNfXrXAXrlIUjFp1nrE3g8SYkkZTTkFGejTES2CgV8Ow _6_.mp4",
-      "albumId": "",
-      "uploaderId": "super-admin-dilshad",
-      "uploaderName": "Dilshad Ansari",
-      "uploaderPhoto": "https://ik.imagekit.io/zs262b9jb/tourmate/image_1779798056155_dt_riCAzy.jpg",
-      "sizeBytes": 6204249,
-      "caption": "",
       "locationName": "Wayanad, Kerala",
-      "tags": [],
-      "faceLabels": [],
-      "detectedFacesCount": 0,
-      "favoriteBy": [],
-      "likesCount": 0,
-      "commentsCount": 0,
-      "isContestEntry": false,
-      "contestVotes": 0,
-      "isPublic": true,
-      "isDeleted": true,
-      "uploadedAt": "2026-12-22T07:16:49.724Z"
-    },
-    "03abee157408e3717eb7": {
-      "tourId": "wayanad-2025",
-      "title": "grand city 0",
-      "url": "https://ik.imagekit.io/zs262b9jb/tourmate/grand-city-0_sjhRbGTwe.jpg",
-      "fileId": "6b2a23e3ead997d09abd35b4",
-      "mediaType": "photo",
-      "mimeType": "image/jpeg",
-      "originalName": "grand-city-0.jpg",
-      "albumId": "",
-      "uploaderId": "super-admin-dilshad",
+      "originalName": "image_1779798056155.jpg",
       "uploaderName": "Dilshad Ansari",
-      "uploaderPhoto": "https://ik.imagekit.io/zs262b9jb/tourmate/image_1779798056155_dt_riCAzy.jpg",
-      "sizeBytes": 47601,
-      "caption": "",
-      "locationName": "Wayanad, Kerala",
-      "tags": [],
-      "faceLabels": [],
-      "detectedFacesCount": 0,
-      "favoriteBy": [],
-      "likesCount": 0,
       "commentsCount": 0,
-      "isContestEntry": false,
-      "contestVotes": 0,
-      "isPublic": true,
-      "isDeleted": true,
-      "uploadedAt": "2026-12-22T07:16:51.667Z"
-    },
-    "9694dbf735fd5d2518ea": {
-      "tourId": "wayanad-2025",
-      "title": "USWA Studios Cinematic Logo",
-      "url": "https://ik.imagekit.io/zs262b9jb/tourmate/USWA_Studios_Cinematic_Logo_VXF7OoGyT.png",
-      "fileId": "6b2a23e6ead997d09abd5c1f",
-      "mediaType": "photo",
-      "mimeType": "image/png",
-      "originalName": "USWA Studios Cinematic Logo.png",
-      "albumId": "",
-      "uploaderId": "super-admin-dilshad",
-      "uploaderName": "Dilshad Ansari",
       "uploaderPhoto": "https://ik.imagekit.io/zs262b9jb/tourmate/image_1779798056155_dt_riCAzy.jpg",
-      "sizeBytes": 537533,
-      "caption": "",
-      "locationName": "Wayanad, Kerala",
-      "tags": [],
-      "faceLabels": [],
-      "detectedFacesCount": 0,
-      "favoriteBy": [],
-      "likesCount": 0,
-      "commentsCount": 0,
       "isContestEntry": false,
-      "contestVotes": 0,
-      "isPublic": true,
-      "isDeleted": true,
-      "uploadedAt": "2026-12-22T07:16:54.209Z"
+      "detectedFacesCount": 0
     },
     "38c0db51562ff60e93fb": {
-      "tourId": "wayanad-2025",
-      "title": "SIMA Metallic Hero Emblem",
       "url": "https://ik.imagekit.io/zs262b9jb/tourmate/SIMA_Metallic_Hero_Emblem_gXrDasArT.png",
-      "fileId": "6b2a23e9ead997d09abd991d",
-      "mediaType": "photo",
-      "mimeType": "image/png",
-      "originalName": "SIMA Metallic Hero Emblem.png",
-      "albumId": "",
-      "uploaderId": "super-admin-dilshad",
-      "uploaderName": "Dilshad Ansari",
-      "uploaderPhoto": "https://ik.imagekit.io/zs262b9jb/tourmate/image_1779798056155_dt_riCAzy.jpg",
-      "sizeBytes": 1739405,
-      "caption": "",
-      "locationName": "Wayanad, Kerala",
       "tags": [],
+      "title": "SIMA Metallic Hero Emblem",
+      "fileId": "6b2a23e9ead997d09abd991d",
+      "tourId": "wayanad-2025",
+      "albumId": "",
+      "caption": "",
+      "isPublic": true,
+      "mimeType": "image/png",
+      "isDeleted": true,
+      "mediaType": "photo",
+      "sizeBytes": 1739405,
       "faceLabels": [],
-      "detectedFacesCount": 0,
       "favoriteBy": [],
       "likesCount": 0,
-      "commentsCount": 0,
-      "isContestEntry": false,
+      "uploadedAt": "2026-12-22T07:16:57.454Z",
+      "uploaderId": "super-admin-dilshad",
       "contestVotes": 0,
+      "locationName": "Wayanad, Kerala",
+      "originalName": "SIMA Metallic Hero Emblem.png",
+      "uploaderName": "Dilshad Ansari",
+      "commentsCount": 0,
+      "uploaderPhoto": "https://ik.imagekit.io/zs262b9jb/tourmate/image_1779798056155_dt_riCAzy.jpg",
+      "isContestEntry": false,
+      "detectedFacesCount": 0
+    },
+    "4f6f3de6acee9f59cf6f": {
+      "url": "https://ik.imagekit.io/zs262b9jb/tourmate/AQOlkjgYImsIIJXJf43pN1SlJeSRLHMug6WgMhbZY8WGBNKpMdcIlNfXrXAXrlIUjFp1nrE3g8SYkkZTTkFGejTES2CgV8Ow__6__XG5z3d3AF.mp4",
+      "tags": [],
+      "title": "AQOlkjgYImsIIJXJf43pN1SlJeSRLHMug6WgMhbZY8WGBNKpMdcIlNfXrXAXrlIUjFp1nrE3g8SYkkZTTkFGejTES2CgV8Ow  6 ",
+      "fileId": "6b2a23e0ead997d09abd1cd1",
+      "tourId": "wayanad-2025",
+      "albumId": "",
+      "caption": "",
       "isPublic": true,
+      "mimeType": "video/mp4",
       "isDeleted": true,
-      "uploadedAt": "2026-12-22T07:16:57.454Z"
+      "mediaType": "video",
+      "sizeBytes": 6204249,
+      "faceLabels": [],
+      "favoriteBy": [],
+      "likesCount": 0,
+      "uploadedAt": "2026-12-22T07:16:49.724Z",
+      "uploaderId": "super-admin-dilshad",
+      "contestVotes": 0,
+      "locationName": "Wayanad, Kerala",
+      "originalName": "AQOlkjgYImsIIJXJf43pN1SlJeSRLHMug6WgMhbZY8WGBNKpMdcIlNfXrXAXrlIUjFp1nrE3g8SYkkZTTkFGejTES2CgV8Ow _6_.mp4",
+      "uploaderName": "Dilshad Ansari",
+      "commentsCount": 0,
+      "uploaderPhoto": "https://ik.imagekit.io/zs262b9jb/tourmate/image_1779798056155_dt_riCAzy.jpg",
+      "isContestEntry": false,
+      "detectedFacesCount": 0
+    },
+    "5004dcf60619a9146dbc": {
+      "url": "https://ik.imagekit.io/zs262b9jb/tourmate/1000021064_86TK9jHTn.jpg",
+      "tags": [],
+      "title": "1000021064",
+      "fileId": "6b2a23d7ead997d09abcc496",
+      "tourId": "wayanad-2025",
+      "albumId": "",
+      "caption": "",
+      "isPublic": true,
+      "mimeType": "image/jpeg",
+      "isDeleted": true,
+      "mediaType": "photo",
+      "sizeBytes": 2756699,
+      "faceLabels": [],
+      "favoriteBy": [],
+      "likesCount": 0,
+      "uploadedAt": "2026-12-22T07:16:40.207Z",
+      "uploaderId": "super-admin-dilshad",
+      "contestVotes": 0,
+      "locationName": "Wayanad, Kerala",
+      "originalName": "1000021064.jpg",
+      "uploaderName": "Dilshad Ansari",
+      "commentsCount": 0,
+      "uploaderPhoto": "https://ik.imagekit.io/zs262b9jb/tourmate/image_1779798056155_dt_riCAzy.jpg",
+      "isContestEntry": false,
+      "detectedFacesCount": 0
+    },
+    "790f7ec9e178a7f2baae": {
+      "url": "https://ik.imagekit.io/zs262b9jb/tourmate/download_4RFDx0DLi.jpg",
+      "tags": [],
+      "title": "download",
+      "fileId": "6b2a23dcead997d09abcf218",
+      "tourId": "wayanad-2025",
+      "albumId": "",
+      "caption": "",
+      "isPublic": true,
+      "mimeType": "image/jpeg",
+      "isDeleted": true,
+      "mediaType": "photo",
+      "sizeBytes": 114116,
+      "faceLabels": [],
+      "favoriteBy": [],
+      "likesCount": 0,
+      "uploadedAt": "2026-12-22T07:16:44.210Z",
+      "uploaderId": "super-admin-dilshad",
+      "contestVotes": 0,
+      "locationName": "Wayanad, Kerala",
+      "originalName": "download.jpg",
+      "uploaderName": "Dilshad Ansari",
+      "commentsCount": 0,
+      "uploaderPhoto": "https://ik.imagekit.io/zs262b9jb/tourmate/image_1779798056155_dt_riCAzy.jpg",
+      "isContestEntry": false,
+      "detectedFacesCount": 0
+    },
+    "7c7719c47d4dcf347248": {
+      "url": "https://ik.imagekit.io/zs262b9jb/tourmate/1000021064_SGK3qA7qq.jpg",
+      "tags": [],
+      "title": "1000021064",
+      "fileId": "6b2a233fead997d09ab48a1d",
+      "tourId": "wayanad-2025",
+      "albumId": "",
+      "caption": "",
+      "isPublic": true,
+      "mimeType": "image/jpeg",
+      "isDeleted": false,
+      "mediaType": "photo",
+      "sizeBytes": 2756699,
+      "faceLabels": [],
+      "favoriteBy": [],
+      "likesCount": 0,
+      "uploadedAt": "2026-12-22T07:14:07.907Z",
+      "uploaderId": "super-admin-dilshad",
+      "contestVotes": 0,
+      "locationName": "Wayanad, Kerala",
+      "originalName": "1000021064.jpg",
+      "uploaderName": "Dilshad Ansari",
+      "commentsCount": 0,
+      "uploaderPhoto": "https://ik.imagekit.io/zs262b9jb/tourmate/image_1779798056155_dt_riCAzy.jpg",
+      "isContestEntry": false,
+      "detectedFacesCount": 0
+    },
+    "9694dbf735fd5d2518ea": {
+      "url": "https://ik.imagekit.io/zs262b9jb/tourmate/USWA_Studios_Cinematic_Logo_VXF7OoGyT.png",
+      "tags": [],
+      "title": "USWA Studios Cinematic Logo",
+      "fileId": "6b2a23e6ead997d09abd5c1f",
+      "tourId": "wayanad-2025",
+      "albumId": "",
+      "caption": "",
+      "isPublic": true,
+      "mimeType": "image/png",
+      "isDeleted": true,
+      "mediaType": "photo",
+      "sizeBytes": 537533,
+      "faceLabels": [],
+      "favoriteBy": [],
+      "likesCount": 0,
+      "uploadedAt": "2026-12-22T07:16:54.209Z",
+      "uploaderId": "super-admin-dilshad",
+      "contestVotes": 0,
+      "locationName": "Wayanad, Kerala",
+      "originalName": "USWA Studios Cinematic Logo.png",
+      "uploaderName": "Dilshad Ansari",
+      "commentsCount": 0,
+      "uploaderPhoto": "https://ik.imagekit.io/zs262b9jb/tourmate/image_1779798056155_dt_riCAzy.jpg",
+      "isContestEntry": false,
+      "detectedFacesCount": 0
+    },
+    "aaaca7be14dadb049377": {
+      "url": "https://ik.imagekit.io/zs262b9jb/tourmate/image_1779798056155_0QW3X19VW.jpg",
+      "tags": [],
+      "title": "image 1779798056155",
+      "fileId": "6b2a215dead997d09a97c802",
+      "tourId": "wayanad-2025",
+      "albumId": "",
+      "caption": "",
+      "isPublic": true,
+      "mimeType": "image/jpeg",
+      "isDeleted": false,
+      "mediaType": "photo",
+      "sizeBytes": 39358,
+      "faceLabels": [],
+      "favoriteBy": [],
+      "likesCount": 0,
+      "uploadedAt": "2026-12-22T07:06:05.750Z",
+      "uploaderId": "super-admin-dilshad",
+      "contestVotes": 0,
+      "locationName": "Wayanad, Kerala",
+      "originalName": "image_1779798056155.jpg",
+      "uploaderName": "Dilshad Ansari",
+      "commentsCount": 0,
+      "uploaderPhoto": "https://ik.imagekit.io/zs262b9jb/tourmate/image_1779798056155_dt_riCAzy.jpg",
+      "isContestEntry": false,
+      "detectedFacesCount": 0
     }
   },
-  "activityLogs": {
-    "cf3491ee8b27298c3960": {
-      "actorId": "super-admin-dilshad",
-      "actorName": "Dilshad Ansari",
-      "actorPhoto": "https://ik.imagekit.io/zs262b9jb/tourmate/image_1779798056155_dt_riCAzy.jpg",
-      "action": "Uploaded image_1779798056155.jpg to the gallery",
-      "category": "photo",
-      "createdAt": "2026-12-22T07:06:05.916Z"
+  "settings": {
+    "global": {
+      "appName": "TourMate",
+      "updatedAt": "2026-12-22T06:49:34.944Z",
+      "activeTourId": "wayanad-2025",
+      "storageQuotaMb": 2000,
+      "maxUploadSizeMb": 25,
+      "guestGalleryEnabled": true,
+      "publicDownloadEnabled": true,
+      "originalDownloadEnabled": true,
+      "aiFaceRecognitionEnabled": true
+    }
+  },
+  "tours": {
+    "wayanad-2025": {
+      "title": "Wayanad Friends Trip",
+      "status": "upcoming",
+      "endDate": "2026-12-23",
+      "location": "Wayanad, Kerala, India",
+      "progress": 35,
+      "createdAt": "2026-12-22T06:49:34.946Z",
+      "createdBy": "super-admin-dilshad",
+      "hotelInfo": "Green Mist Resort, Kalpetta — Check-in 01:00 PM",
+      "startDate": "2026-12-22",
+      "tourRules": "Keep time at stops, stay together on trails, no littering, keep live GPS opt-in.",
+      "updatedAt": "2026-12-22T06:49:34.946Z",
+      "coverImage": "/src/assets/images/wayanad_hero_splash_1797785514129.jpg",
+      "description": "A 2-day private friends tour through the misty tea estates, waterfalls, and mountain peaks of Wayanad.",
+      "totalBudget": 84000,
+      "meetingPoint": "Kozhikode Railway Station (Main Gate) at 06:30 AM",
+      "emergencyInfo": "Kerala Police: 112 · Ambulance: 108",
+      "travelDetails": "Private Tempo Traveller (AC, 26-seater)"
+    }
+  },
+  "tours/wayanad-2025/announcements": {
+    "welcome": {
+      "body": "Upload unlimited photos in the 5-column Gallery, share files in Group Chat, and follow our live roadmap on Map.",
+      "title": "Welcome to TourMate!",
+      "tourId": "wayanad-2025",
+      "authorId": "super-admin-dilshad",
+      "priority": "important",
+      "createdAt": "2026-12-22T06:49:34.946Z",
+      "authorName": "Dilshad (Super Admin)"
+    }
+  },
+  "tours/wayanad-2025/itinerary": {
+    "itin_1": {
+      "day": 1,
+      "time": "06:30 AM",
+      "notes": "",
+      "order": 1,
+      "title": "Departure from Kozhikode",
+      "tourId": "wayanad-2025",
+      "category": "departure",
+      "location": "Kozhikode Station",
+      "completed": false,
+      "dateLabel": "Day 1",
+      "updatedAt": "2026-12-22T06:49:34.946Z"
     },
-    "38488f25d21f49f958d1": {
-      "actorId": "super-admin-dilshad",
-      "actorName": "Dilshad Ansari",
-      "actorPhoto": "https://ik.imagekit.io/zs262b9jb/tourmate/image_1779798056155_dt_riCAzy.jpg",
-      "action": "Uploaded 1000021064.jpg to the gallery",
-      "category": "photo",
-      "createdAt": "2026-12-22T07:14:08.051Z"
+    "itin_2": {
+      "day": 1,
+      "time": "09:00 AM",
+      "notes": "",
+      "order": 2,
+      "title": "Lakkidi Viewpoint",
+      "tourId": "wayanad-2025",
+      "category": "attraction",
+      "location": "Thamarassery Churam",
+      "completed": false,
+      "dateLabel": "Day 1",
+      "updatedAt": "2026-12-22T06:49:34.946Z"
     },
-    "94f8583b393d61403639": {
-      "actorId": "super-admin-dilshad",
-      "actorName": "Dilshad Ansari",
-      "actorPhoto": "https://ik.imagekit.io/zs262b9jb/tourmate/image_1779798056155_dt_riCAzy.jpg",
-      "action": "Uploaded 1000021064.jpg to the gallery",
-      "category": "photo",
-      "createdAt": "2026-12-22T07:16:40.339Z"
+    "itin_3": {
+      "day": 1,
+      "time": "11:30 AM",
+      "notes": "",
+      "order": 3,
+      "title": "Chembra Peak Base",
+      "tourId": "wayanad-2025",
+      "category": "attraction",
+      "location": "Meppadi",
+      "completed": false,
+      "dateLabel": "Day 1",
+      "updatedAt": "2026-12-22T06:49:34.946Z"
     },
-    "c07d9577990e4baa86d4": {
-      "actorId": "super-admin-dilshad",
-      "actorName": "Dilshad Ansari",
-      "actorPhoto": "https://ik.imagekit.io/zs262b9jb/tourmate/image_1779798056155_dt_riCAzy.jpg",
-      "action": "Uploaded image_1779798056155.jpg to the gallery",
-      "category": "photo",
-      "createdAt": "2026-12-22T07:16:42.257Z"
+    "itin_4": {
+      "day": 1,
+      "time": "04:00 PM",
+      "notes": "",
+      "order": 4,
+      "title": "Banasura Sagar Dam",
+      "tourId": "wayanad-2025",
+      "category": "attraction",
+      "location": "Padinjarathara",
+      "completed": false,
+      "dateLabel": "Day 1",
+      "updatedAt": "2026-12-22T06:49:34.946Z"
     },
-    "82b9f0ceb219ffc14555": {
-      "actorId": "super-admin-dilshad",
-      "actorName": "Dilshad Ansari",
-      "actorPhoto": "https://ik.imagekit.io/zs262b9jb/tourmate/image_1779798056155_dt_riCAzy.jpg",
-      "action": "Uploaded download.jpg to the gallery",
-      "category": "photo",
-      "createdAt": "2026-12-22T07:16:44.340Z"
+    "itin_5": {
+      "day": 2,
+      "time": "08:30 AM",
+      "notes": "",
+      "order": 5,
+      "title": "Edakkal Caves",
+      "tourId": "wayanad-2025",
+      "category": "attraction",
+      "location": "Ambukuthi Hills",
+      "completed": false,
+      "dateLabel": "Day 2",
+      "updatedAt": "2026-12-22T06:49:34.946Z"
     },
-    "1cbee0150c923fb635d7": {
-      "actorId": "super-admin-dilshad",
-      "actorName": "Dilshad Ansari",
-      "actorPhoto": "https://ik.imagekit.io/zs262b9jb/tourmate/image_1779798056155_dt_riCAzy.jpg",
-      "action": "Uploaded AQOlkjgYImsIIJXJf43pN1SlJeSRLHMug6WgMhbZY8WGBNKpMdcIlNfXrXAXrlIUjFp1nrE3g8SYkkZTTkFGejTES2CgV8Ow _6_.mp4 to the gallery",
-      "category": "photo",
-      "createdAt": "2026-12-22T07:16:49.860Z"
+    "itin_6": {
+      "day": 2,
+      "time": "12:00 PM",
+      "notes": "",
+      "order": 6,
+      "title": "Soochipara Waterfalls",
+      "tourId": "wayanad-2025",
+      "category": "attraction",
+      "location": "Vellarimala",
+      "completed": false,
+      "dateLabel": "Day 2",
+      "updatedAt": "2026-12-22T06:49:34.946Z"
     },
-    "fe4fdd34f9d73f1af335": {
-      "actorId": "super-admin-dilshad",
-      "actorName": "Dilshad Ansari",
-      "actorPhoto": "https://ik.imagekit.io/zs262b9jb/tourmate/image_1779798056155_dt_riCAzy.jpg",
-      "action": "Uploaded grand-city-0.jpg to the gallery",
-      "category": "photo",
-      "createdAt": "2026-12-22T07:16:51.799Z"
+    "itin_7": {
+      "day": 2,
+      "time": "04:30 PM",
+      "notes": "",
+      "order": 7,
+      "title": "Return Journey",
+      "tourId": "wayanad-2025",
+      "category": "return",
+      "location": "Wayanad → Kozhikode",
+      "completed": false,
+      "dateLabel": "Day 2",
+      "updatedAt": "2026-12-22T06:49:34.946Z"
+    }
+  },
+  "tours/wayanad-2025/routes": {
+    "stop_1": {
+      "lat": 11.5125,
+      "lng": 76.0209,
+      "name": "Lakkidi Viewpoint (Start)",
+      "order": 1,
+      "tourId": "wayanad-2025",
+      "category": "start",
+      "etaLabel": "Start",
+      "updatedAt": "2026-12-22T06:49:34.946Z",
+      "distanceLabel": "0 km"
     },
-    "7d097129d82b3e4a2a63": {
-      "actorId": "super-admin-dilshad",
-      "actorName": "Dilshad Ansari",
-      "actorPhoto": "https://ik.imagekit.io/zs262b9jb/tourmate/image_1779798056155_dt_riCAzy.jpg",
-      "action": "Uploaded USWA Studios Cinematic Logo.png to the gallery",
-      "category": "photo",
-      "createdAt": "2026-12-22T07:16:54.351Z"
+    "stop_2": {
+      "lat": 11.5162,
+      "lng": 76.0897,
+      "name": "Chembra Peak Base",
+      "order": 2,
+      "tourId": "wayanad-2025",
+      "category": "attraction",
+      "etaLabel": "28 min",
+      "updatedAt": "2026-12-22T06:49:34.946Z",
+      "distanceLabel": "14 km"
     },
-    "61ba365efe9362fd7946": {
-      "actorId": "super-admin-dilshad",
-      "actorName": "Dilshad Ansari",
-      "actorPhoto": "https://ik.imagekit.io/zs262b9jb/tourmate/image_1779798056155_dt_riCAzy.jpg",
-      "action": "Uploaded SIMA Metallic Hero Emblem.png to the gallery",
-      "category": "photo",
-      "createdAt": "2026-12-22T07:16:57.581Z"
+    "stop_3": {
+      "lat": 11.6701,
+      "lng": 75.9577,
+      "name": "Banasura Sagar Dam",
+      "order": 3,
+      "tourId": "wayanad-2025",
+      "category": "attraction",
+      "etaLabel": "1h 10m",
+      "updatedAt": "2026-12-22T06:49:34.946Z",
+      "distanceLabel": "44 km"
+    },
+    "stop_4": {
+      "lat": 11.5117,
+      "lng": 76.1636,
+      "name": "Soochipara Waterfalls",
+      "order": 4,
+      "tourId": "wayanad-2025",
+      "category": "attraction",
+      "etaLabel": "1h 35m",
+      "updatedAt": "2026-12-22T06:49:34.946Z",
+      "distanceLabel": "62 km"
+    },
+    "stop_5": {
+      "lat": 11.6267,
+      "lng": 76.2345,
+      "name": "Edakkal Caves",
+      "order": 5,
+      "tourId": "wayanad-2025",
+      "category": "end",
+      "etaLabel": "2h 05m",
+      "updatedAt": "2026-12-22T06:49:34.946Z",
+      "distanceLabel": "78 km"
+    }
+  },
+  "users": {
+    "super-admin-dilshad": {
+      "bio": "TourMate Super Admin · Wayanad Organizer",
+      "uid": "super-admin-dilshad",
+      "role": "super_admin",
+      "status": "active",
+      "joinedAt": "2026-12-22T06:49:34.945Z",
+      "photoURL": "https://ik.imagekit.io/zs262b9jb/tourmate/image_1779798056155_dt_riCAzy.jpg",
+      "username": "dilshad1345",
+      "updatedAt": "2026-12-23T05:14:47.229Z",
+      "displayName": "Dilshad Ansari",
+      "faceConsent": true,
+      "locationSharingEnabled": true
+    },
+    "usr_07d9aae7ea7e82b51831": {
+      "bio": "TourMate Crew Member",
+      "uid": "usr_07d9aae7ea7e82b51831",
+      "role": "member",
+      "status": "active",
+      "joinedAt": "2026-12-23T05:39:09.600Z",
+      "photoURL": "",
+      "username": "rehan",
+      "updatedAt": "2026-12-23T05:39:09.600Z",
+      "displayName": "Rehan",
+      "faceConsent": false,
+      "locationSharingEnabled": false
+    },
+    "usr_2cfe8231abbc29833f7d": {
+      "bio": "TourMate Crew Member",
+      "uid": "usr_2cfe8231abbc29833f7d",
+      "role": "member",
+      "status": "active",
+      "joinedAt": "2026-12-23T05:39:09.600Z",
+      "photoURL": "",
+      "username": "zahid",
+      "updatedAt": "2026-12-23T05:39:09.600Z",
+      "displayName": "Zahid",
+      "faceConsent": false,
+      "locationSharingEnabled": false
+    },
+    "usr_3a1350589e4b55950f04": {
+      "bio": "TourMate Crew Member",
+      "uid": "usr_3a1350589e4b55950f04",
+      "role": "member",
+      "status": "active",
+      "joinedAt": "2026-12-23T05:39:09.600Z",
+      "photoURL": "",
+      "username": "ulfat",
+      "updatedAt": "2026-12-23T05:39:09.600Z",
+      "displayName": "Ulfat",
+      "faceConsent": false,
+      "locationSharingEnabled": false
+    },
+    "usr_4492326d0dd17df09509": {
+      "bio": "TourMate Crew Member",
+      "uid": "usr_4492326d0dd17df09509",
+      "role": "member",
+      "status": "active",
+      "joinedAt": "2026-12-23T05:39:09.600Z",
+      "photoURL": "",
+      "username": "faizan",
+      "updatedAt": "2026-12-23T05:39:09.600Z",
+      "displayName": "Faizan",
+      "faceConsent": false,
+      "locationSharingEnabled": false
+    },
+    "usr_4a587379bb05cf0bd0ce": {
+      "bio": "TourMate Crew Member",
+      "uid": "usr_4a587379bb05cf0bd0ce",
+      "role": "member",
+      "status": "active",
+      "joinedAt": "2026-12-23T05:39:09.600Z",
+      "photoURL": "",
+      "username": "manazrul",
+      "updatedAt": "2026-12-23T05:39:09.600Z",
+      "displayName": "Manazrul",
+      "faceConsent": false,
+      "locationSharingEnabled": false
+    },
+    "usr_52cad02e0877e5174496": {
+      "bio": "TourMate Crew Member",
+      "uid": "usr_52cad02e0877e5174496",
+      "role": "member",
+      "status": "active",
+      "joinedAt": "2026-12-23T05:39:09.600Z",
+      "photoURL": "",
+      "username": "shahbaz",
+      "updatedAt": "2026-12-23T05:39:09.600Z",
+      "displayName": "Shahbaz",
+      "faceConsent": false,
+      "locationSharingEnabled": false
+    },
+    "usr_5bb5e13796835505fed6": {
+      "bio": "TourMate Crew Member",
+      "uid": "usr_5bb5e13796835505fed6",
+      "role": "member",
+      "status": "active",
+      "joinedAt": "2026-12-23T05:39:09.600Z",
+      "photoURL": "",
+      "username": "ataullah",
+      "updatedAt": "2026-12-23T05:39:09.600Z",
+      "displayName": "Ataullah",
+      "faceConsent": false,
+      "locationSharingEnabled": false
+    },
+    "usr_b6aa4c833683adc15f03": {
+      "bio": "TourMate Crew Member",
+      "uid": "usr_b6aa4c833683adc15f03",
+      "role": "member",
+      "status": "active",
+      "joinedAt": "2026-12-23T05:39:09.600Z",
+      "photoURL": "",
+      "username": "munavvar",
+      "updatedAt": "2026-12-23T05:39:09.600Z",
+      "displayName": "Munavvar",
+      "faceConsent": false,
+      "locationSharingEnabled": false
+    },
+    "usr_c55bc032daf93d8532ff": {
+      "bio": "TourMate Crew Member",
+      "uid": "usr_c55bc032daf93d8532ff",
+      "role": "member",
+      "status": "active",
+      "joinedAt": "2026-12-23T05:39:09.600Z",
+      "photoURL": "",
+      "username": "ayan",
+      "updatedAt": "2026-12-23T05:39:09.600Z",
+      "displayName": "Ayan",
+      "faceConsent": false,
+      "locationSharingEnabled": false
+    },
+    "usr_c9555145535ba3944067": {
+      "bio": "TourMate Crew Member",
+      "uid": "usr_c9555145535ba3944067",
+      "role": "member",
+      "status": "active",
+      "joinedAt": "2026-12-23T05:39:09.600Z",
+      "photoURL": "",
+      "username": "junaid",
+      "updatedAt": "2026-12-23T05:39:09.600Z",
+      "displayName": "Junaid",
+      "faceConsent": false,
+      "locationSharingEnabled": false
+    },
+    "usr_db469e2d9d28ef0a11c9": {
+      "bio": "TourMate Crew Member",
+      "uid": "usr_db469e2d9d28ef0a11c9",
+      "role": "member",
+      "status": "active",
+      "joinedAt": "2026-12-23T05:39:09.600Z",
+      "photoURL": "",
+      "username": "hasan",
+      "updatedAt": "2026-12-23T05:39:09.600Z",
+      "displayName": "Hasan",
+      "faceConsent": false,
+      "locationSharingEnabled": false
+    },
+    "usr_db78ad355ac58579f72a": {
+      "bio": "TourMate Crew Member",
+      "uid": "usr_db78ad355ac58579f72a",
+      "role": "member",
+      "status": "active",
+      "joinedAt": "2026-12-23T05:39:09.600Z",
+      "photoURL": "",
+      "username": "saddam",
+      "updatedAt": "2026-12-23T05:39:09.600Z",
+      "displayName": "Saddam",
+      "faceConsent": false,
+      "locationSharingEnabled": false
+    },
+    "usr_e01f310b2c36ec53bf46": {
+      "bio": "TourMate Crew Member",
+      "uid": "usr_e01f310b2c36ec53bf46",
+      "role": "member",
+      "status": "active",
+      "joinedAt": "2026-12-23T05:39:09.600Z",
+      "photoURL": "",
+      "username": "nasir",
+      "updatedAt": "2026-12-23T05:39:09.600Z",
+      "displayName": "Nasir",
+      "faceConsent": false,
+      "locationSharingEnabled": false
+    },
+    "usr_e4acbc2d3481a2771255": {
+      "bio": "TourMate Crew Member",
+      "uid": "usr_e4acbc2d3481a2771255",
+      "role": "member",
+      "status": "active",
+      "joinedAt": "2026-12-23T05:39:09.600Z",
+      "photoURL": "",
+      "username": "sadan",
+      "updatedAt": "2026-12-23T05:39:09.600Z",
+      "displayName": "Sadan",
+      "faceConsent": false,
+      "locationSharingEnabled": false
+    },
+    "usr_f00e6f1e62db41abbd7e": {
+      "bio": "TourMate Crew Member",
+      "uid": "usr_f00e6f1e62db41abbd7e",
+      "role": "member",
+      "status": "active",
+      "joinedAt": "2026-12-23T05:39:09.600Z",
+      "photoURL": "",
+      "username": "sadik",
+      "updatedAt": "2026-12-23T05:39:09.600Z",
+      "displayName": "Swadique",
+      "faceConsent": false,
+      "locationSharingEnabled": false
+    },
+    "usr_fcb9f1b90c3df6181e34": {
+      "bio": "TourMate Crew Member",
+      "uid": "usr_fcb9f1b90c3df6181e34",
+      "role": "member",
+      "status": "active",
+      "joinedAt": "2026-12-23T05:39:09.600Z",
+      "photoURL": "",
+      "username": "zaid",
+      "updatedAt": "2026-12-23T05:39:09.600Z",
+      "displayName": "Zaid",
+      "faceConsent": false,
+      "locationSharingEnabled": false
+    }
+  },
+  "users/super-admin-dilshad/private": {
+    "info": {
+      "uid": "super-admin-dilshad",
+      "email": "",
+      "phone": "7209629509",
+      "birthday": "2008-08-12",
+      "updatedAt": "2026-12-22T07:03:18.932Z",
+      "emergencyContact": "7209629509"
+    }
+  },
+  "users/usr_07d9aae7ea7e82b51831/private": {
+    "info": {
+      "uid": "usr_07d9aae7ea7e82b51831",
+      "email": "",
+      "phone": "",
+      "birthday": "",
+      "updatedAt": "2026-12-23T05:39:09.600Z",
+      "emergencyContact": ""
+    }
+  },
+  "users/usr_2cfe8231abbc29833f7d/private": {
+    "info": {
+      "uid": "usr_2cfe8231abbc29833f7d",
+      "email": "",
+      "phone": "",
+      "birthday": "",
+      "updatedAt": "2026-12-23T05:39:09.600Z",
+      "emergencyContact": ""
+    }
+  },
+  "users/usr_3a1350589e4b55950f04/private": {
+    "info": {
+      "uid": "usr_3a1350589e4b55950f04",
+      "email": "",
+      "phone": "",
+      "birthday": "",
+      "updatedAt": "2026-12-23T05:39:09.600Z",
+      "emergencyContact": ""
+    }
+  },
+  "users/usr_4492326d0dd17df09509/private": {
+    "info": {
+      "uid": "usr_4492326d0dd17df09509",
+      "email": "",
+      "phone": "",
+      "birthday": "",
+      "updatedAt": "2026-12-23T05:39:09.600Z",
+      "emergencyContact": ""
+    }
+  },
+  "users/usr_4a587379bb05cf0bd0ce/private": {
+    "info": {
+      "uid": "usr_4a587379bb05cf0bd0ce",
+      "email": "",
+      "phone": "",
+      "birthday": "",
+      "updatedAt": "2026-12-23T05:39:09.600Z",
+      "emergencyContact": ""
+    }
+  },
+  "users/usr_52cad02e0877e5174496/private": {
+    "info": {
+      "uid": "usr_52cad02e0877e5174496",
+      "email": "",
+      "phone": "",
+      "birthday": "",
+      "updatedAt": "2026-12-23T05:39:09.600Z",
+      "emergencyContact": ""
+    }
+  },
+  "users/usr_5bb5e13796835505fed6/private": {
+    "info": {
+      "uid": "usr_5bb5e13796835505fed6",
+      "email": "",
+      "phone": "",
+      "birthday": "",
+      "updatedAt": "2026-12-23T05:39:09.600Z",
+      "emergencyContact": ""
+    }
+  },
+  "users/usr_b6aa4c833683adc15f03/private": {
+    "info": {
+      "uid": "usr_b6aa4c833683adc15f03",
+      "email": "",
+      "phone": "",
+      "birthday": "",
+      "updatedAt": "2026-12-23T05:39:09.600Z",
+      "emergencyContact": ""
+    }
+  },
+  "users/usr_c55bc032daf93d8532ff/private": {
+    "info": {
+      "uid": "usr_c55bc032daf93d8532ff",
+      "email": "",
+      "phone": "",
+      "birthday": "",
+      "updatedAt": "2026-12-23T05:39:09.600Z",
+      "emergencyContact": ""
+    }
+  },
+  "users/usr_c9555145535ba3944067/private": {
+    "info": {
+      "uid": "usr_c9555145535ba3944067",
+      "email": "",
+      "phone": "",
+      "birthday": "",
+      "updatedAt": "2026-12-23T05:39:09.600Z",
+      "emergencyContact": ""
+    }
+  },
+  "users/usr_db469e2d9d28ef0a11c9/private": {
+    "info": {
+      "uid": "usr_db469e2d9d28ef0a11c9",
+      "email": "",
+      "phone": "",
+      "birthday": "",
+      "updatedAt": "2026-12-23T05:39:09.600Z",
+      "emergencyContact": ""
+    }
+  },
+  "users/usr_db78ad355ac58579f72a/private": {
+    "info": {
+      "uid": "usr_db78ad355ac58579f72a",
+      "email": "",
+      "phone": "",
+      "birthday": "",
+      "updatedAt": "2026-12-23T05:39:09.600Z",
+      "emergencyContact": ""
+    }
+  },
+  "users/usr_e01f310b2c36ec53bf46/private": {
+    "info": {
+      "uid": "usr_e01f310b2c36ec53bf46",
+      "email": "",
+      "phone": "",
+      "birthday": "",
+      "updatedAt": "2026-12-23T05:39:09.600Z",
+      "emergencyContact": ""
+    }
+  },
+  "users/usr_e4acbc2d3481a2771255/private": {
+    "info": {
+      "uid": "usr_e4acbc2d3481a2771255",
+      "email": "",
+      "phone": "",
+      "birthday": "",
+      "updatedAt": "2026-12-23T05:39:09.600Z",
+      "emergencyContact": ""
+    }
+  },
+  "users/usr_f00e6f1e62db41abbd7e/private": {
+    "info": {
+      "uid": "usr_f00e6f1e62db41abbd7e",
+      "email": "",
+      "phone": "",
+      "birthday": "",
+      "updatedAt": "2026-12-23T05:39:09.600Z",
+      "emergencyContact": ""
+    }
+  },
+  "users/usr_fcb9f1b90c3df6181e34/private": {
+    "info": {
+      "uid": "usr_fcb9f1b90c3df6181e34",
+      "email": "",
+      "phone": "",
+      "birthday": "",
+      "updatedAt": "2026-12-23T05:39:09.600Z",
+      "emergencyContact": ""
     }
   }
 }

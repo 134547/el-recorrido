@@ -595,6 +595,82 @@ export async function initStoreBackend(): Promise<void> {
     }
 
     supabaseLastError = '';
+    const pendingFlagPath = path.resolve(DATA_DIR, '.pending-supabase-sync.json');
+    if (fs.existsSync(pendingFlagPath)) {
+      try {
+        const pendingUids = JSON.parse(fs.readFileSync(pendingFlagPath, 'utf8')) as string[];
+        if (Array.isArray(pendingUids) && pendingUids.length > 0) {
+          const localCreds = fs.existsSync(CREDENTIALS_FILE)
+            ? (JSON.parse(fs.readFileSync(CREDENTIALS_FILE, 'utf8')) as Record<string, CredentialRecord>)
+            : {};
+          const localStore = fs.existsSync(STORE_FILE)
+            ? (JSON.parse(fs.readFileSync(STORE_FILE, 'utf8')) as StoreCollections)
+            : {};
+          const nowSync = new Date().toISOString();
+          const pendingUsers: SupabaseUserRow[] = [];
+          const pendingDocs: SupabaseDocumentRow[] = [];
+          for (const uid of pendingUids) {
+            const rec = localCreds[uid];
+            if (!rec) continue;
+            const prof = localStore['users']?.[uid];
+            const priv = localStore[`users/${uid}/private`]?.['info'];
+            const grpMem = localStore['groups/wayanad-main-group/members']?.[uid];
+            pendingUsers.push({
+              uid: rec.uid,
+              username: rec.username,
+              display_name: rec.displayName,
+              role: rec.role,
+              status: rec.status,
+              password_salt: rec.passwordSalt,
+              password_hash: rec.passwordHash,
+              phone: String(priv?.phone || ''),
+              bio: String(prof?.bio || ''),
+              photo_url: String(prof?.photoURL || ''),
+              created_at: rec.createdAt,
+              updated_at: rec.updatedAt,
+            });
+            if (prof) {
+              pendingDocs.push({
+                path: `users/${uid}`,
+                collection_path: 'users',
+                doc_id: uid,
+                data_json: prof,
+                updated_at: nowSync,
+              });
+            }
+            if (priv) {
+              pendingDocs.push({
+                path: `users/${uid}/private/info`,
+                collection_path: `users/${uid}/private`,
+                doc_id: 'info',
+                data_json: priv,
+                updated_at: nowSync,
+              });
+            }
+            if (grpMem) {
+              pendingDocs.push({
+                path: `groups/wayanad-main-group/members/${uid}`,
+                collection_path: 'groups/wayanad-main-group/members',
+                doc_id: uid,
+                data_json: grpMem,
+                updated_at: nowSync,
+              });
+            }
+          }
+          if (pendingUsers.length > 0) {
+            await supabaseUpsertUsersBatch(pendingUsers);
+          }
+          if (pendingDocs.length > 0) {
+            await supabaseUpsertDocumentsBatch(pendingDocs);
+          }
+          console.log(`Supabase pending sync complete: ${pendingUsers.length} users, ${pendingDocs.length} docs uploaded.`);
+        }
+        fs.unlinkSync(pendingFlagPath);
+      } catch (err) {
+        console.error('Supabase pending sync failed:', err instanceof Error ? err.message : String(err));
+      }
+    }
+
     const sbUsers = await supabaseFetchUsers();
     const sbDocs = await supabaseFetchAllDocuments();
     const nowIso = new Date().toISOString();
