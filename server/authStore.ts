@@ -1248,14 +1248,22 @@ export function ensureSeededDefaults(): void {
       joinedAt: now,
     });
   } else {
-    // Auto-migrate existing main group name & icon to Afnan Friends
+    // Auto-migrate existing main group name, icon & accurate memberCount to Afnan Friends
     const existingGroup = getDocData('groups/wayanad-main-group');
-    if (existingGroup && (!existingGroup.name || existingGroup.name === 'Wayanad Trip Group' || !existingGroup.photoURL)) {
+    const actualCount = listCollectionDocs('groups/wayanad-main-group/members').length;
+    if (
+      existingGroup &&
+      (!existingGroup.name ||
+        existingGroup.name === 'Wayanad Trip Group' ||
+        !existingGroup.photoURL ||
+        Number(existingGroup.memberCount) !== actualCount)
+    ) {
       setDocData('groups/wayanad-main-group', {
         ...existingGroup,
         name: existingGroup.name === 'Wayanad Trip Group' || !existingGroup.name ? 'Afnan Friends' : existingGroup.name,
         photoURL: existingGroup.photoURL || '/afnan-logo.png',
         description: existingGroup.description || 'Official Afnan Friends group chat for updates, polls & photos.',
+        memberCount: actualCount,
       });
     }
   }
