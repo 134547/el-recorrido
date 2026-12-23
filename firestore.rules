@@ -1,0 +1,631 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---------------------------------------------------------
+    // Core Hardened Helper Primitives
+    // ---------------------------------------------------------
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isBootstrapAdmin() {
+      return isVerified() && request.auth.token.email == 'arzaildc@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrapAdmin() || (
+        isVerified() && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isOptionalString(data, field, maxLen) {
+      return !(field in data) || data[field] == null || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isOptionalBool(data, field) {
+      return !(field in data) || data[field] is bool;
+    }
+
+    function isOptionalNumber(data, field) {
+      return !(field in data) || data[field] is number;
+    }
+
+    function isBoundedList(data, field, maxLen) {
+      return !(field in data) || (
+        data[field] is list &&
+        data[field].size() <= maxLen
+      );
+    }
+
+    // ---------------------------------------------------------
+    // Entity Validation Blueprints
+    // ---------------------------------------------------------
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'displayName', 'username', 'role', 'status', 'locationSharingEnabled', 'faceConsent', 'joinedAt', 'updatedAt'])
+        && data.uid is string && data.uid.size() <= 128
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
+        && data.username is string && data.username.size() >= 2 && data.username.size() <= 40
+        && data.role in ['super_admin', 'member', 'guest']
+        && data.status in ['active', 'inactive']
+        && data.locationSharingEnabled is bool
+        && data.faceConsent is bool
+        && data.joinedAt is string && data.joinedAt.size() <= 40
+        && data.updatedAt is string && data.updatedAt.size() <= 40
+        && isOptionalString(data, 'bio', 240)
+        && isOptionalString(data, 'photoURL', 1000);
+    }
+
+    function isValidUserPrivate(data) {
+      return data.keys().hasAll(['uid', 'email', 'updatedAt'])
+        && data.uid is string && data.uid.size() <= 128
+        && data.email is string && data.email.size() <= 200
+        && data.updatedAt is string && data.updatedAt.size() <= 40
+        && isOptionalString(data, 'phone', 32)
+        && isOptionalString(data, 'birthday', 32)
+        && isOptionalString(data, 'emergencyContact', 160);
+    }
+
+    function isValidTour(data) {
+      return data.keys().hasAll(['title', 'location', 'startDate', 'endDate', 'progress', 'status', 'createdBy', 'createdAt', 'updatedAt'])
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+        && data.location is string && data.location.size() >= 1 && data.location.size() <= 120
+        && data.startDate is string && data.startDate.size() <= 40
+        && data.endDate is string && data.endDate.size() <= 40
+        && data.progress is number && data.progress >= 0 && data.progress <= 100
+        && data.status in ['upcoming', 'active', 'completed', 'archived']
+        && data.createdBy is string && data.createdBy.size() <= 128
+        && data.createdAt is string && data.createdAt.size() <= 40
+        && data.updatedAt is string && data.updatedAt.size() <= 40
+        && isOptionalString(data, 'coverImage', 1000)
+        && isOptionalString(data, 'description', 2000)
+        && isOptionalString(data, 'hotelInfo', 1000)
+        && isOptionalString(data, 'meetingPoint', 500)
+        && isOptionalString(data, 'travelDetails', 1000)
+        && isOptionalString(data, 'emergencyInfo', 1000)
+        && isOptionalString(data, 'tourRules', 2000)
+        && isOptionalNumber(data, 'totalBudget');
+    }
+
+    function isValidItineraryItem(data) {
+      return data.keys().hasAll(['tourId', 'day', 'dateLabel', 'time', 'title', 'category', 'completed', 'order', 'updatedAt'])
+        && data.tourId is string && data.tourId.size() <= 128
+        && data.day is number && data.day >= 1 && data.day <= 30
+        && data.dateLabel is string && data.dateLabel.size() <= 40
+        && data.time is string && data.time.size() <= 30
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+        && data.category in ['departure', 'attraction', 'meal', 'hotel', 'rest', 'return']
+        && data.completed is bool
+        && data.order is number
+        && data.updatedAt is string && data.updatedAt.size() <= 40
+        && isOptionalString(data, 'location', 160)
+        && isOptionalString(data, 'notes', 600);
+    }
+
+    function isValidRouteStop(data) {
+      return data.keys().hasAll(['tourId', 'name', 'lat', 'lng', 'category', 'order', 'updatedAt'])
+        && data.tourId is string && data.tourId.size() <= 128
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.lat is number && data.lat >= -90 && data.lat <= 90
+        && data.lng is number && data.lng >= -180 && data.lng <= 180
+        && data.category in ['start', 'attraction', 'restaurant', 'hotel', 'rest', 'end']
+        && data.order is number
+        && data.updatedAt is string && data.updatedAt.size() <= 40
+        && isOptionalString(data, 'address', 240)
+        && isOptionalString(data, 'distanceLabel', 40)
+        && isOptionalString(data, 'etaLabel', 40)
+        && isOptionalString(data, 'notes', 500);
+    }
+
+    function isValidExpense(data) {
+      return data.keys().hasAll(['tourId', 'title', 'category', 'amount', 'paidBy', 'createdBy', 'createdAt'])
+        && data.tourId is string && data.tourId.size() <= 128
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+        && data.category in ['transport', 'hotel', 'food', 'tickets', 'misc']
+        && data.amount is number && data.amount >= 0
+        && data.paidBy is string && data.paidBy.size() <= 80
+        && data.createdBy is string && data.createdBy.size() <= 128
+        && data.createdAt is string && data.createdAt.size() <= 40;
+    }
+
+    function isValidAnnouncement(data) {
+      return data.keys().hasAll(['tourId', 'title', 'body', 'priority', 'authorId', 'authorName', 'createdAt'])
+        && data.tourId is string && data.tourId.size() <= 128
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 140
+        && data.body is string && data.body.size() >= 1 && data.body.size() <= 2000
+        && data.priority in ['normal', 'important', 'urgent']
+        && data.authorId is string && data.authorId.size() <= 128
+        && data.authorName is string && data.authorName.size() <= 80
+        && data.createdAt is string && data.createdAt.size() <= 40;
+    }
+
+    function isValidChecklistItem(data) {
+      return data.keys().hasAll(['tourId', 'label', 'packed', 'updatedAt'])
+        && data.tourId is string && data.tourId.size() <= 128
+        && data.label is string && data.label.size() >= 1 && data.label.size() <= 120
+        && data.packed is bool
+        && data.updatedAt is string && data.updatedAt.size() <= 40
+        && isOptionalString(data, 'category', 60);
+    }
+
+    function isValidMedia(data) {
+      return data.keys().hasAll(['tourId', 'url', 'mediaType', 'uploaderId', 'uploaderName', 'likesCount', 'commentsCount', 'isPublic', 'isDeleted', 'uploadedAt'])
+        && data.tourId is string && data.tourId.size() <= 128
+        && data.url is string && data.url.size() >= 1 && data.url.size() <= 1000
+        && data.mediaType in ['photo', 'video']
+        && data.uploaderId is string && data.uploaderId.size() <= 128
+        && data.uploaderName is string && data.uploaderName.size() <= 80
+        && data.likesCount is number && data.likesCount >= 0
+        && data.commentsCount is number && data.commentsCount >= 0
+        && data.isPublic is bool
+        && data.isDeleted is bool
+        && data.uploadedAt is string && data.uploadedAt.size() <= 40
+        && isOptionalString(data, 'title', 160)
+        && isOptionalString(data, 'hdUrl', 1000)
+        && isOptionalString(data, 'fileId', 128)
+        && isOptionalString(data, 'mimeType', 120)
+        && isOptionalString(data, 'originalName', 160)
+        && isOptionalString(data, 'albumId', 128)
+        && isOptionalString(data, 'uploaderPhoto', 1000)
+        && isOptionalString(data, 'caption', 600)
+        && isOptionalString(data, 'locationName', 120)
+        && isOptionalNumber(data, 'sizeBytes')
+        && isOptionalNumber(data, 'detectedFacesCount')
+        && isOptionalNumber(data, 'contestVotes')
+        && isOptionalBool(data, 'isContestEntry')
+        && isBoundedList(data, 'tags', 20)
+        && isBoundedList(data, 'faceLabels', 30)
+        && isBoundedList(data, 'favoriteBy', 100);
+    }
+
+    function isValidComment(data) {
+      return data.keys().hasAll(['authorId', 'authorName', 'text', 'createdAt'])
+        && data.authorId == request.auth.uid
+        && data.authorName is string && data.authorName.size() <= 80
+        && data.text is string && data.text.size() >= 1 && data.text.size() <= 600
+        && data.createdAt is string && data.createdAt.size() <= 40;
+    }
+
+    function isValidAlbum(data) {
+      return data.keys().hasAll(['tourId', 'name', 'albumType', 'isPublic', 'createdBy', 'createdAt'])
+        && data.tourId is string && data.tourId.size() <= 128
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
+        && data.albumType in ['common', 'people', 'location', 'contest', 'highlights']
+        && data.isPublic is bool
+        && data.createdBy is string && data.createdBy.size() <= 128
+        && data.createdAt is string && data.createdAt.size() <= 40
+        && isOptionalString(data, 'description', 300)
+        && isOptionalString(data, 'coverUrl', 1000);
+    }
+
+    function isValidFaceProfile(data) {
+      return data.keys().hasAll(['displayName', 'consented', 'approvedByAdmin', 'isUnknown', 'createdAt'])
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
+        && data.consented is bool
+        && data.approvedByAdmin is bool
+        && data.isUnknown is bool
+        && data.createdAt is string && data.createdAt.size() <= 40
+        && isOptionalString(data, 'memberId', 128)
+        && isOptionalString(data, 'photoURL', 1000)
+        && isOptionalString(data, 'visualDescriptor', 600)
+        && isOptionalNumber(data, 'mediaCount');
+    }
+
+    function isValidConversation(data) {
+      return data.keys().hasAll(['participantIds', 'createdAt'])
+        && data.participantIds is list && data.participantIds.size() == 2
+        && data.createdAt is string && data.createdAt.size() <= 40
+        && isOptionalString(data, 'lastMessageText', 300)
+        && isOptionalString(data, 'lastMessageAt', 40)
+        && isOptionalString(data, 'lastSenderId', 128)
+        && isBoundedList(data, 'archivedBy', 2)
+        && isBoundedList(data, 'mutedBy', 2);
+    }
+
+    function isValidGroup(data) {
+      return data.keys().hasAll(['name', 'isMainGroup', 'createdBy', 'memberCount', 'createdAt'])
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 100
+        && data.isMainGroup is bool
+        && data.createdBy is string && data.createdBy.size() <= 128
+        && data.memberCount is number && data.memberCount >= 0
+        && data.createdAt is string && data.createdAt.size() <= 40
+        && isOptionalString(data, 'description', 400)
+        && isOptionalString(data, 'photoURL', 1000)
+        && isOptionalString(data, 'pinnedMessage', 300)
+        && isOptionalString(data, 'lastMessageText', 300)
+        && isOptionalString(data, 'lastMessageAt', 40);
+    }
+
+    function isValidGroupMember(data) {
+      return data.keys().hasAll(['uid', 'role', 'muted', 'joinedAt'])
+        && data.uid is string && data.uid.size() <= 128
+        && data.role in ['admin', 'member']
+        && data.muted is bool
+        && data.joinedAt is string && data.joinedAt.size() <= 40
+        && isOptionalString(data, 'displayName', 80);
+    }
+
+    function isValidChatMessage(data) {
+      return data.keys().hasAll(['senderId', 'senderName', 'text', 'mediaType', 'deleted', 'createdAt'])
+        && data.senderId is string && data.senderId.size() <= 128
+        && data.senderName is string && data.senderName.size() <= 80
+        && data.text is string && data.text.size() <= 4000
+        && data.mediaType in ['none', 'photo', 'video', 'document', 'voice', 'gallery_ref']
+        && data.deleted is bool
+        && data.createdAt is string && data.createdAt.size() <= 40
+        && isOptionalString(data, 'senderPhoto', 1000)
+        && isOptionalString(data, 'mediaUrl', 1000)
+        && isOptionalString(data, 'mediaName', 160)
+        && isOptionalNumber(data, 'mediaSize')
+        && isOptionalString(data, 'galleryMediaId', 128)
+        && isOptionalString(data, 'replyToId', 128)
+        && isOptionalString(data, 'replyToText', 200)
+        && isOptionalString(data, 'updatedAt', 40)
+        && isOptionalBool(data, 'forwarded')
+        && isOptionalBool(data, 'pinned')
+        && isOptionalBool(data, 'edited')
+        && isBoundedList(data, 'attachments', 10)
+        && (!('reactions' in data) || data.reactions is map);
+    }
+
+    function isValidPoll(data) {
+      return data.keys().hasAll(['question', 'options', 'votes', 'createdBy', 'closed', 'createdAt'])
+        && data.question is string && data.question.size() >= 1 && data.question.size() <= 240
+        && data.options is list && data.options.size() >= 2 && data.options.size() <= 10
+        && data.votes is map
+        && data.createdBy is string && data.createdBy.size() <= 128
+        && data.closed is bool
+        && data.createdAt is string && data.createdAt.size() <= 40
+        && isOptionalString(data, 'creatorName', 80);
+    }
+
+    function isValidLocationShare(data) {
+      return data.keys().hasAll(['uid', 'displayName', 'lat', 'lng', 'sharingEnabled', 'updatedAt'])
+        && data.uid is string && data.uid.size() <= 128
+        && data.displayName is string && data.displayName.size() <= 80
+        && data.lat is number && data.lat >= -90 && data.lat <= 90
+        && data.lng is number && data.lng >= -180 && data.lng <= 180
+        && data.sharingEnabled is bool
+        && data.updatedAt is string && data.updatedAt.size() <= 40
+        && isOptionalString(data, 'photoURL', 1000)
+        && isOptionalString(data, 'statusNote', 120)
+        && isOptionalNumber(data, 'heading')
+        && isOptionalNumber(data, 'speedKmh');
+    }
+
+    function isValidNotification(data) {
+      return data.keys().hasAll(['recipientId', 'title', 'body', 'category', 'read', 'createdAt'])
+        && data.recipientId is string && data.recipientId.size() <= 128
+        && data.title is string && data.title.size() <= 120
+        && data.body is string && data.body.size() <= 400
+        && data.category in ['message', 'group', 'photo', 'announcement', 'member', 'schedule', 'location', 'reminder']
+        && data.read is bool
+        && data.createdAt is string && data.createdAt.size() <= 40
+        && isOptionalString(data, 'linkTab', 40);
+    }
+
+    function isValidActivityLog(data) {
+      return data.keys().hasAll(['actorId', 'actorName', 'action', 'category', 'createdAt'])
+        && data.actorId is string && data.actorId.size() <= 128
+        && data.actorName is string && data.actorName.size() <= 80
+        && data.action is string && data.action.size() <= 200
+        && data.category in ['photo', 'chat', 'member', 'route', 'tour', 'admin', 'announcement']
+        && data.createdAt is string && data.createdAt.size() <= 40
+        && isOptionalString(data, 'actorPhoto', 1000);
+    }
+
+    function isValidSettings(data) {
+      return data.keys().hasAll(['appName', 'guestGalleryEnabled', 'publicDownloadEnabled', 'originalDownloadEnabled', 'aiFaceRecognitionEnabled', 'maxUploadSizeMb', 'storageQuotaMb', 'updatedAt'])
+        && data.appName is string && data.appName.size() <= 60
+        && data.guestGalleryEnabled is bool
+        && data.publicDownloadEnabled is bool
+        && data.originalDownloadEnabled is bool
+        && data.aiFaceRecognitionEnabled is bool
+        && data.maxUploadSizeMb is number && data.maxUploadSizeMb >= 1 && data.maxUploadSizeMb <= 50
+        && data.storageQuotaMb is number && data.storageQuotaMb >= 50
+        && data.updatedAt is string && data.updatedAt.size() <= 40
+        && isOptionalString(data, 'activeTourId', 128);
+    }
+
+    // ---------------------------------------------------------
+    // Admins Marker Collection
+    // ---------------------------------------------------------
+    match /admins/{uid} {
+      allow get: if isValidId(uid) && (isOwner(uid) || isAdmin());
+      allow list: if isAdmin();
+      allow create, update: if isValidId(uid) && (isBootstrapAdmin() || isAdmin())
+        && incoming().uid == uid
+        && incoming().email is string && incoming().email.size() <= 200
+        && incoming().grantedAt is string && incoming().grantedAt.size() <= 40;
+      allow delete: if isValidId(uid) && isAdmin() && uid != request.auth.uid;
+    }
+
+    // ---------------------------------------------------------
+    // Users Directory (Public Member View, NO PII) + Split Private PII
+    // ---------------------------------------------------------
+    match /users/{uid} {
+      allow get: if isValidId(uid) && isSignedIn();
+      allow list: if isSignedIn() && existing().status in ['active', 'inactive'];
+      allow create: if isValidId(uid) && isValidUserProfile(incoming()) && (
+        (isOwner(uid) && isVerified() && incoming().uid == uid && (incoming().role == 'member' || (incoming().role == 'super_admin' && isBootstrapAdmin())))
+        || isAdmin()
+      );
+      allow update: if isValidId(uid) && isValidUserProfile(incoming()) && (
+        isAdmin() || (
+          isOwner(uid) && isVerified()
+          && incoming().uid == existing().uid
+          && incoming().role == existing().role
+          && incoming().status == existing().status
+          && incoming().joinedAt == existing().joinedAt
+          && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'username', 'bio', 'photoURL', 'locationSharingEnabled', 'faceConsent', 'updatedAt'])
+        )
+      );
+      allow delete: if isValidId(uid) && isAdmin();
+
+      match /private/{docId} {
+        allow get: if isValidId(uid) && docId == 'info' && (isOwner(uid) || isAdmin());
+        allow list: if false;
+        allow create, update: if isValidId(uid) && docId == 'info' && isValidUserPrivate(incoming()) && (
+          (isOwner(uid) && isVerified() && incoming().uid == uid)
+          || isAdmin()
+        );
+        allow delete: if isValidId(uid) && isAdmin();
+      }
+    }
+
+    // ---------------------------------------------------------
+    // Tours & Nested Subcollections
+    // ---------------------------------------------------------
+    match /tours/{tourId} {
+      allow get: if isValidId(tourId) && isSignedIn();
+      allow list: if isSignedIn() && existing().status in ['upcoming', 'active', 'completed', 'archived'];
+      allow create, update: if isValidId(tourId) && isAdmin() && isValidTour(incoming());
+      allow delete: if isValidId(tourId) && isAdmin();
+
+      match /itinerary/{itemId} {
+        allow get: if isValidId(tourId) && isValidId(itemId) && isSignedIn();
+        allow list: if isSignedIn() && existing().tourId == tourId;
+        allow create, update: if isValidId(tourId) && isValidId(itemId) && isAdmin() && isValidItineraryItem(incoming());
+        allow delete: if isValidId(tourId) && isValidId(itemId) && isAdmin();
+      }
+
+      match /routes/{stopId} {
+        allow get: if isValidId(tourId) && isValidId(stopId) && isSignedIn();
+        allow list: if isSignedIn() && existing().tourId == tourId;
+        allow create, update: if isValidId(tourId) && isValidId(stopId) && isAdmin() && isValidRouteStop(incoming());
+        allow delete: if isValidId(tourId) && isValidId(stopId) && isAdmin();
+      }
+
+      match /expenses/{expenseId} {
+        allow get: if isValidId(tourId) && isValidId(expenseId) && isSignedIn();
+        allow list: if isSignedIn() && existing().tourId == tourId;
+        allow create: if isValidId(tourId) && isValidId(expenseId) && isVerified() && isValidExpense(incoming())
+          && (incoming().createdBy == request.auth.uid || isAdmin());
+        allow update, delete: if isValidId(tourId) && isValidId(expenseId) && (isAdmin() || (isVerified() && existing().createdBy == request.auth.uid));
+      }
+
+      match /announcements/{annId} {
+        allow get: if isValidId(tourId) && isValidId(annId) && isSignedIn();
+        allow list: if isSignedIn() && existing().tourId == tourId;
+        allow create, update: if isValidId(tourId) && isValidId(annId) && isAdmin() && isValidAnnouncement(incoming());
+        allow delete: if isValidId(tourId) && isValidId(annId) && isAdmin();
+      }
+
+      match /checklist/{itemId} {
+        allow get: if isValidId(tourId) && isValidId(itemId) && isSignedIn();
+        allow list: if isSignedIn() && existing().tourId == tourId;
+        allow create: if isValidId(tourId) && isValidId(itemId) && isVerified() && isValidChecklistItem(incoming());
+        allow update: if isValidId(tourId) && isValidId(itemId) && isVerified() && isValidChecklistItem(incoming())
+          && (isAdmin() || incoming().diff(existing()).affectedKeys().hasOnly(['packed', 'updatedAt']));
+        allow delete: if isValidId(tourId) && isValidId(itemId) && isAdmin();
+      }
+    }
+
+    // ---------------------------------------------------------
+    // Public & Private Gallery Media + Albums
+    // ---------------------------------------------------------
+    match /media/{mediaId} {
+      // Unauthenticated visitors may ONLY read media explicitly marked public & non-deleted
+      allow get: if isValidId(mediaId) && (
+        (existing().isPublic == true && existing().isDeleted == false)
+        || isSignedIn()
+      );
+      allow list: if (existing().isPublic == true && existing().isDeleted == false)
+        || isSignedIn();
+
+      allow create: if isValidId(mediaId) && isVerified() && isValidMedia(incoming())
+        && (incoming().uploaderId == request.auth.uid || isAdmin());
+
+      allow update: if isValidId(mediaId) && isVerified() && isValidMedia(incoming()) && (
+        isAdmin() || (
+          existing().uploaderId == request.auth.uid
+          && incoming().uploaderId == existing().uploaderId
+        ) || (
+          incoming().diff(existing()).affectedKeys().hasOnly(['likesCount', 'commentsCount', 'favoriteBy', 'contestVotes', 'faceLabels'])
+        )
+      );
+
+      allow delete: if isValidId(mediaId) && (isAdmin() || (isVerified() && existing().uploaderId == request.auth.uid));
+
+      match /comments/{commentId} {
+        allow get: if isValidId(mediaId) && isValidId(commentId) && isSignedIn();
+        allow list: if isSignedIn() && existing().authorId is string;
+        allow create: if isValidId(mediaId) && isValidId(commentId) && isVerified() && isValidComment(incoming());
+        allow delete: if isValidId(mediaId) && isValidId(commentId) && (isAdmin() || (isVerified() && existing().authorId == request.auth.uid));
+      }
+    }
+
+    match /albums/{albumId} {
+      allow get: if isValidId(albumId) && (existing().isPublic == true || isSignedIn());
+      allow list: if existing().isPublic == true || isSignedIn();
+      allow create, update: if isValidId(albumId) && isVerified() && isValidAlbum(incoming())
+        && (isAdmin() || incoming().createdBy == request.auth.uid);
+      allow delete: if isValidId(albumId) && isAdmin();
+    }
+
+    // ---------------------------------------------------------
+    // Private Consented AI Face Profiles (NEVER Public)
+    // ---------------------------------------------------------
+    match /faceProfiles/{personId} {
+      allow get: if isValidId(personId) && isSignedIn();
+      allow list: if isSignedIn() && existing().consented in [true, false];
+      allow create, update: if isValidId(personId) && isVerified() && isValidFaceProfile(incoming());
+      allow delete: if isValidId(personId) && isAdmin();
+    }
+
+    // ---------------------------------------------------------
+    // Personal 1-to-1 Conversations & Messages
+    // ---------------------------------------------------------
+    match /conversations/{convId} {
+      allow get: if isValidId(convId) && isSignedIn() && (request.auth.uid in existing().participantIds || isAdmin());
+      allow list: if isSignedIn() && (request.auth.uid in existing().participantIds || isAdmin());
+      allow create: if isValidId(convId) && isVerified() && isValidConversation(incoming())
+        && request.auth.uid in incoming().participantIds;
+      allow update: if isValidId(convId) && isVerified() && isValidConversation(incoming())
+        && (request.auth.uid in existing().participantIds || isAdmin())
+        && incoming().participantIds == existing().participantIds;
+      allow delete: if isValidId(convId) && isAdmin();
+
+      match /messages/{msgId} {
+        function isConvParticipant() {
+          return isSignedIn() && (
+            request.auth.uid in get(/databases/$(database)/documents/conversations/$(convId)).data.participantIds
+            || isAdmin()
+          );
+        }
+        allow get: if isValidId(convId) && isValidId(msgId) && isConvParticipant();
+        allow list: if isConvParticipant() && existing().senderId is string;
+        allow create: if isValidId(convId) && isValidId(msgId) && isVerified() && isConvParticipant()
+          && isValidChatMessage(incoming()) && incoming().senderId == request.auth.uid;
+        allow update: if isValidId(convId) && isValidId(msgId) && isVerified() && isConvParticipant()
+          && isValidChatMessage(incoming()) && (
+            isAdmin() ||
+            existing().senderId == request.auth.uid ||
+            incoming().diff(existing()).affectedKeys().hasOnly(['reactions', 'pinned', 'updatedAt'])
+          );
+        allow delete: if isValidId(convId) && isValidId(msgId) && (isAdmin() || (isVerified() && existing().senderId == request.auth.uid));
+      }
+    }
+
+    // ---------------------------------------------------------
+    // Group Chats, Members, Messages & Polls
+    // ---------------------------------------------------------
+    match /groups/{groupId} {
+      allow get: if isValidId(groupId) && isSignedIn();
+      allow list: if isSignedIn() && existing().memberCount >= 0;
+      allow create: if isValidId(groupId) && isVerified() && isValidGroup(incoming())
+        && (incoming().createdBy == request.auth.uid || isAdmin());
+      allow update: if isValidId(groupId) && isVerified() && isValidGroup(incoming()) && (
+        isAdmin() ||
+        incoming().diff(existing()).affectedKeys().hasOnly(['lastMessageText', 'lastMessageAt', 'pinnedMessage', 'memberCount', 'description', 'name', 'photoURL'])
+      );
+      allow delete: if isValidId(groupId) && isAdmin();
+
+      match /members/{uid} {
+        allow get: if isValidId(groupId) && isValidId(uid) && isSignedIn();
+        allow list: if isSignedIn() && existing().role in ['admin', 'member'];
+        allow create, update: if isValidId(groupId) && isValidId(uid) && isVerified() && isValidGroupMember(incoming())
+          && (isOwner(uid) || isAdmin());
+        allow delete: if isValidId(groupId) && isValidId(uid) && (isOwner(uid) || isAdmin());
+      }
+
+      match /messages/{msgId} {
+        allow get: if isValidId(groupId) && isValidId(msgId) && isSignedIn();
+        allow list: if isSignedIn() && existing().senderId is string;
+        allow create: if isValidId(groupId) && isValidId(msgId) && isVerified()
+          && isValidChatMessage(incoming()) && incoming().senderId == request.auth.uid;
+        allow update: if isValidId(groupId) && isValidId(msgId) && isVerified()
+          && isValidChatMessage(incoming()) && (
+            isAdmin() ||
+            existing().senderId == request.auth.uid ||
+            incoming().diff(existing()).affectedKeys().hasOnly(['reactions', 'pinned', 'updatedAt'])
+          );
+        allow delete: if isValidId(groupId) && isValidId(msgId) && (isAdmin() || (isVerified() && existing().senderId == request.auth.uid));
+      }
+
+      match /polls/{pollId} {
+        allow get: if isValidId(groupId) && isValidId(pollId) && isSignedIn();
+        allow list: if isSignedIn() && existing().closed in [true, false];
+        allow create: if isValidId(groupId) && isValidId(pollId) && isVerified()
+          && isValidPoll(incoming()) && incoming().createdBy == request.auth.uid;
+        allow update: if isValidId(groupId) && isValidId(pollId) && isVerified() && isValidPoll(incoming()) && (
+          isAdmin() ||
+          existing().createdBy == request.auth.uid ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['votes'])
+        );
+        allow delete: if isValidId(groupId) && isValidId(pollId) && (isAdmin() || (isVerified() && existing().createdBy == request.auth.uid));
+      }
+    }
+
+    // ---------------------------------------------------------
+    // Opt-In Live GPS Location Sharing
+    // ---------------------------------------------------------
+    match /locations/{uid} {
+      allow get: if isValidId(uid) && isSignedIn();
+      allow list: if isSignedIn() && existing().sharingEnabled == true;
+      allow create, update: if isValidId(uid) && isVerified() && isValidLocationShare(incoming())
+        && (isOwner(uid) || isAdmin());
+      allow delete: if isValidId(uid) && (isOwner(uid) || isAdmin());
+    }
+
+    // ---------------------------------------------------------
+    // In-App Notifications
+    // ---------------------------------------------------------
+    match /notifications/{notifId} {
+      allow get: if isValidId(notifId) && isSignedIn() && (existing().recipientId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && existing().recipientId == request.auth.uid;
+      allow create: if isValidId(notifId) && isVerified() && isValidNotification(incoming());
+      allow update: if isValidId(notifId) && isVerified() && isValidNotification(incoming())
+        && existing().recipientId == request.auth.uid
+        && incoming().diff(existing()).affectedKeys().hasOnly(['read']);
+      allow delete: if isValidId(notifId) && (isAdmin() || (isVerified() && existing().recipientId == request.auth.uid));
+    }
+
+    // ---------------------------------------------------------
+    // Activity Feed Logs
+    // ---------------------------------------------------------
+    match /activityLogs/{logId} {
+      allow get: if isValidId(logId) && isSignedIn();
+      allow list: if isSignedIn() && existing().actorId is string;
+      allow create: if isValidId(logId) && isVerified() && isValidActivityLog(incoming())
+        && (incoming().actorId == request.auth.uid || isAdmin());
+      allow delete: if isValidId(logId) && isAdmin();
+    }
+
+    // ---------------------------------------------------------
+    // Global App Settings (Readable for Public Gallery flags)
+    // ---------------------------------------------------------
+    match /settings/{docId} {
+      allow get: if docId == 'global';
+      allow list: if false;
+      allow create, update: if docId == 'global' && isAdmin() && isValidSettings(incoming());
+      allow delete: if false;
+    }
+  }
+}

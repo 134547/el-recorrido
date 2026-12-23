@@ -1,0 +1,406 @@
+{
+  "entities": {
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Trusted marker document granting Super Admin privileges to a verified Firebase UID.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "maxLength": 200 },
+        "grantedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "grantedAt"]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Public directory profile visible to authenticated tour members (no PII).",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "username": { "type": "string", "minLength": 2, "maxLength": 40, "pattern": "^[a-zA-Z0-9_.\\-]+$" },
+        "role": { "type": "string", "enum": ["super_admin", "member", "guest"] },
+        "status": { "type": "string", "enum": ["active", "inactive"] },
+        "bio": { "type": "string", "maxLength": 240 },
+        "photoURL": { "type": "string", "maxLength": 1000 },
+        "locationSharingEnabled": { "type": "boolean" },
+        "faceConsent": { "type": "boolean" },
+        "joinedAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "username", "role", "status", "locationSharingEnabled", "faceConsent", "joinedAt", "updatedAt"]
+    },
+    "UserPrivateInfo": {
+      "title": "UserPrivateInfo",
+      "description": "Strictly isolated PII readable only by the owning user or Super Admin.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "maxLength": 200 },
+        "phone": { "type": "string", "maxLength": 32 },
+        "birthday": { "type": "string", "maxLength": 32 },
+        "emergencyContact": { "type": "string", "maxLength": 160 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "updatedAt"]
+    },
+    "Tour": {
+      "title": "Tour",
+      "description": "Private tour metadata supporting multiple tours and archiving.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "location": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "coverImage": { "type": "string", "maxLength": 1000 },
+        "startDate": { "type": "string", "maxLength": 40 },
+        "endDate": { "type": "string", "maxLength": 40 },
+        "progress": { "type": "number" },
+        "description": { "type": "string", "maxLength": 2000 },
+        "hotelInfo": { "type": "string", "maxLength": 1000 },
+        "meetingPoint": { "type": "string", "maxLength": 500 },
+        "travelDetails": { "type": "string", "maxLength": 1000 },
+        "emergencyInfo": { "type": "string", "maxLength": 1000 },
+        "tourRules": { "type": "string", "maxLength": 2000 },
+        "totalBudget": { "type": "number" },
+        "status": { "type": "string", "enum": ["upcoming", "active", "completed", "archived"] },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "location", "startDate", "endDate", "progress", "status", "createdBy", "createdAt", "updatedAt"]
+    },
+    "ItineraryItem": {
+      "title": "ItineraryItem",
+      "description": "Scheduled activity or stop in Day 1 / Day 2 tour itinerary.",
+      "type": "object",
+      "properties": {
+        "tourId": { "type": "string", "maxLength": 128 },
+        "day": { "type": "number" },
+        "dateLabel": { "type": "string", "maxLength": 40 },
+        "time": { "type": "string", "maxLength": 30 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "location": { "type": "string", "maxLength": 160 },
+        "notes": { "type": "string", "maxLength": 600 },
+        "category": { "type": "string", "enum": ["departure", "attraction", "meal", "hotel", "rest", "return"] },
+        "completed": { "type": "boolean" },
+        "order": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["tourId", "day", "dateLabel", "time", "title", "category", "completed", "order", "updatedAt"]
+    },
+    "RouteStop": {
+      "title": "RouteStop",
+      "description": "Official ordered GPS waypoint managed by Super Admin.",
+      "type": "object",
+      "properties": {
+        "tourId": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "address": { "type": "string", "maxLength": 240 },
+        "lat": { "type": "number" },
+        "lng": { "type": "number" },
+        "category": { "type": "string", "enum": ["start", "attraction", "restaurant", "hotel", "rest", "end"] },
+        "distanceLabel": { "type": "string", "maxLength": 40 },
+        "etaLabel": { "type": "string", "maxLength": 40 },
+        "notes": { "type": "string", "maxLength": 500 },
+        "order": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["tourId", "name", "lat", "lng", "category", "order", "updatedAt"]
+    },
+    "TourExpense": {
+      "title": "TourExpense",
+      "description": "Shared tour expense line item.",
+      "type": "object",
+      "properties": {
+        "tourId": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "category": { "type": "string", "enum": ["transport", "hotel", "food", "tickets", "misc"] },
+        "amount": { "type": "number" },
+        "paidBy": { "type": "string", "maxLength": 80 },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["tourId", "title", "category", "amount", "paidBy", "createdBy", "createdAt"]
+    },
+    "Announcement": {
+      "title": "Announcement",
+      "description": "Official tour announcement posted by Super Admin.",
+      "type": "object",
+      "properties": {
+        "tourId": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "body": { "type": "string", "minLength": 1, "maxLength": 2000 },
+        "priority": { "type": "string", "enum": ["normal", "important", "urgent"] },
+        "authorId": { "type": "string", "maxLength": 128 },
+        "authorName": { "type": "string", "maxLength": 80 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["tourId", "title", "body", "priority", "authorId", "authorName", "createdAt"]
+    },
+    "ChecklistItem": {
+      "title": "ChecklistItem",
+      "description": "Shared packing checklist item for a tour.",
+      "type": "object",
+      "properties": {
+        "tourId": { "type": "string", "maxLength": 128 },
+        "label": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "category": { "type": "string", "maxLength": 60 },
+        "packed": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["tourId", "label", "packed", "updatedAt"]
+    },
+    "MediaItem": {
+      "title": "MediaItem",
+      "description": "Photo or video record in the shared smart gallery.",
+      "type": "object",
+      "properties": {
+        "tourId": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "maxLength": 160 },
+        "url": { "type": "string", "maxLength": 1000 },
+        "mediaType": { "type": "string", "enum": ["photo", "video"] },
+        "albumId": { "type": "string", "maxLength": 128 },
+        "uploaderId": { "type": "string", "maxLength": 128 },
+        "uploaderName": { "type": "string", "maxLength": 80 },
+        "uploaderPhoto": { "type": "string", "maxLength": 1000 },
+        "sizeBytes": { "type": "number" },
+        "caption": { "type": "string", "maxLength": 600 },
+        "locationName": { "type": "string", "maxLength": 120 },
+        "tags": { "type": "array" },
+        "faceLabels": { "type": "array" },
+        "detectedFacesCount": { "type": "number" },
+        "favoriteBy": { "type": "array" },
+        "likesCount": { "type": "number" },
+        "commentsCount": { "type": "number" },
+        "isContestEntry": { "type": "boolean" },
+        "contestVotes": { "type": "number" },
+        "isPublic": { "type": "boolean" },
+        "isDeleted": { "type": "boolean" },
+        "uploadedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["tourId", "url", "mediaType", "uploaderId", "uploaderName", "likesCount", "commentsCount", "isPublic", "isDeleted", "uploadedAt"]
+    },
+    "MediaComment": {
+      "title": "MediaComment",
+      "description": "Comment on a gallery photo or video.",
+      "type": "object",
+      "properties": {
+        "authorId": { "type": "string", "maxLength": 128 },
+        "authorName": { "type": "string", "maxLength": 80 },
+        "text": { "type": "string", "minLength": 1, "maxLength": 600 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["authorId", "authorName", "text", "createdAt"]
+    },
+    "FaceProfile": {
+      "title": "FaceProfile",
+      "description": "Consented member face-recognition collection (strictly private, non-public).",
+      "type": "object",
+      "properties": {
+        "memberId": { "type": "string", "maxLength": 128 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "photoURL": { "type": "string", "maxLength": 1000 },
+        "visualDescriptor": { "type": "string", "maxLength": 600 },
+        "consented": { "type": "boolean" },
+        "approvedByAdmin": { "type": "boolean" },
+        "mediaCount": { "type": "number" },
+        "isUnknown": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["displayName", "consented", "approvedByAdmin", "isUnknown", "createdAt"]
+    },
+    "Album": {
+      "title": "Album",
+      "description": "Photo album grouping curated or location-based memories.",
+      "type": "object",
+      "properties": {
+        "tourId": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "description": { "type": "string", "maxLength": 300 },
+        "coverUrl": { "type": "string", "maxLength": 1000 },
+        "albumType": { "type": "string", "enum": ["common", "people", "location", "contest", "highlights"] },
+        "isPublic": { "type": "boolean" },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["tourId", "name", "albumType", "isPublic", "createdBy", "createdAt"]
+    },
+    "Conversation": {
+      "title": "Conversation",
+      "description": "One-to-one personal chat between exactly two authenticated members.",
+      "type": "object",
+      "properties": {
+        "participantIds": { "type": "array" },
+        "lastMessageText": { "type": "string", "maxLength": 300 },
+        "lastMessageAt": { "type": "string", "format": "date-time" },
+        "lastSenderId": { "type": "string", "maxLength": 128 },
+        "archivedBy": { "type": "array" },
+        "mutedBy": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["participantIds", "createdAt"]
+    },
+    "Group": {
+      "title": "Group",
+      "description": "WhatsApp-style tour group chat.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "description": { "type": "string", "maxLength": 400 },
+        "photoURL": { "type": "string", "maxLength": 1000 },
+        "isMainGroup": { "type": "boolean" },
+        "pinnedMessage": { "type": "string", "maxLength": 300 },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "lastMessageText": { "type": "string", "maxLength": 300 },
+        "lastMessageAt": { "type": "string", "format": "date-time" },
+        "memberCount": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "isMainGroup", "createdBy", "memberCount", "createdAt"]
+    },
+    "GroupMember": {
+      "title": "GroupMember",
+      "description": "Subcollection entry linking a user to a group with role.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "displayName": { "type": "string", "maxLength": 80 },
+        "role": { "type": "string", "enum": ["admin", "member"] },
+        "muted": { "type": "boolean" },
+        "joinedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "role", "muted", "joinedAt"]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Rich message inside a personal conversation or group chat.",
+      "type": "object",
+      "properties": {
+        "senderId": { "type": "string", "maxLength": 128 },
+        "senderName": { "type": "string", "maxLength": 80 },
+        "senderPhoto": { "type": "string", "maxLength": 1000 },
+        "text": { "type": "string", "maxLength": 4000 },
+        "mediaUrl": { "type": "string", "maxLength": 1000 },
+        "mediaType": { "type": "string", "enum": ["none", "photo", "video", "document", "voice", "gallery_ref"] },
+        "mediaName": { "type": "string", "maxLength": 160 },
+        "mediaSize": { "type": "number" },
+        "attachments": { "type": "array" },
+        "galleryMediaId": { "type": "string", "maxLength": 128 },
+        "replyToId": { "type": "string", "maxLength": 128 },
+        "replyToText": { "type": "string", "maxLength": 200 },
+        "forwarded": { "type": "boolean" },
+        "pinned": { "type": "boolean" },
+        "edited": { "type": "boolean" },
+        "deleted": { "type": "boolean" },
+        "reactions": { "type": "object" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["senderId", "senderName", "text", "mediaType", "deleted", "createdAt"]
+    },
+    "Poll": {
+      "title": "Poll",
+      "description": "Interactive poll inside a group chat.",
+      "type": "object",
+      "properties": {
+        "question": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "options": { "type": "array" },
+        "votes": { "type": "object" },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "creatorName": { "type": "string", "maxLength": 80 },
+        "closed": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["question", "options", "votes", "createdBy", "closed", "createdAt"]
+    },
+    "LocationShare": {
+      "title": "LocationShare",
+      "description": "Voluntary opt-in live GPS location of a member.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "displayName": { "type": "string", "maxLength": 80 },
+        "photoURL": { "type": "string", "maxLength": 1000 },
+        "lat": { "type": "number" },
+        "lng": { "type": "number" },
+        "heading": { "type": "number" },
+        "speedKmh": { "type": "number" },
+        "statusNote": { "type": "string", "maxLength": 120 },
+        "sharingEnabled": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "lat", "lng", "sharingEnabled", "updatedAt"]
+    },
+    "Notification": {
+      "title": "Notification",
+      "description": "In-app notification addressed to a specific user.",
+      "type": "object",
+      "properties": {
+        "recipientId": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "maxLength": 120 },
+        "body": { "type": "string", "maxLength": 400 },
+        "category": { "type": "string", "enum": ["message", "group", "photo", "announcement", "member", "schedule", "location", "reminder"] },
+        "read": { "type": "boolean" },
+        "linkTab": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["recipientId", "title", "body", "category", "read", "createdAt"]
+    },
+    "ActivityLog": {
+      "title": "ActivityLog",
+      "description": "Audit and recent activity feed entry.",
+      "type": "object",
+      "properties": {
+        "actorId": { "type": "string", "maxLength": 128 },
+        "actorName": { "type": "string", "maxLength": 80 },
+        "actorPhoto": { "type": "string", "maxLength": 1000 },
+        "action": { "type": "string", "maxLength": 200 },
+        "category": { "type": "string", "enum": ["photo", "chat", "member", "route", "tour", "admin", "announcement"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["actorId", "actorName", "action", "category", "createdAt"]
+    },
+    "AppSettings": {
+      "title": "AppSettings",
+      "description": "Global application settings managed solely by Super Admin.",
+      "type": "object",
+      "properties": {
+        "appName": { "type": "string", "maxLength": 60 },
+        "guestGalleryEnabled": { "type": "boolean" },
+        "publicDownloadEnabled": { "type": "boolean" },
+        "originalDownloadEnabled": { "type": "boolean" },
+        "aiFaceRecognitionEnabled": { "type": "boolean" },
+        "maxUploadSizeMb": { "type": "number" },
+        "storageQuotaMb": { "type": "number" },
+        "activeTourId": { "type": "string", "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["appName", "guestGalleryEnabled", "publicDownloadEnabled", "originalDownloadEnabled", "aiFaceRecognitionEnabled", "maxUploadSizeMb", "storageQuotaMb", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{uid}": { "schema": { "$ref": "#/entities/AdminRecord" }, "description": "Super Admin role markers" },
+    "/users/{uid}": { "schema": { "$ref": "#/entities/UserProfile" }, "description": "Public member directory (no PII)" },
+    "/users/{uid}/private/info": { "schema": { "$ref": "#/entities/UserPrivateInfo" }, "description": "Strictly isolated member PII" },
+    "/tours/{tourId}": { "schema": { "$ref": "#/entities/Tour" }, "description": "Tours metadata" },
+    "/tours/{tourId}/itinerary/{itemId}": { "schema": { "$ref": "#/entities/ItineraryItem" }, "description": "Day-by-day tour itinerary" },
+    "/tours/{tourId}/routes/{stopId}": { "schema": { "$ref": "#/entities/RouteStop" }, "description": "Official route stops" },
+    "/tours/{tourId}/expenses/{expenseId}": { "schema": { "$ref": "#/entities/TourExpense" }, "description": "Tour expenses ledger" },
+    "/tours/{tourId}/announcements/{annId}": { "schema": { "$ref": "#/entities/Announcement" }, "description": "Official announcements" },
+    "/tours/{tourId}/checklist/{itemId}": { "schema": { "$ref": "#/entities/ChecklistItem" }, "description": "Packing checklist" },
+    "/media/{mediaId}": { "schema": { "$ref": "#/entities/MediaItem" }, "description": "Shared gallery photos and videos" },
+    "/media/{mediaId}/comments/{commentId}": { "schema": { "$ref": "#/entities/MediaComment" }, "description": "Gallery photo comments" },
+    "/albums/{albumId}": { "schema": { "$ref": "#/entities/Album" }, "description": "Gallery albums" },
+    "/faceProfiles/{personId}": { "schema": { "$ref": "#/entities/FaceProfile" }, "description": "Private consented AI face profiles" },
+    "/conversations/{convId}": { "schema": { "$ref": "#/entities/Conversation" }, "description": "Personal 1-to-1 conversations" },
+    "/conversations/{convId}/messages/{msgId}": { "schema": { "$ref": "#/entities/ChatMessage" }, "description": "Personal chat messages" },
+    "/groups/{groupId}": { "schema": { "$ref": "#/entities/Group" }, "description": "Group chat rooms" },
+    "/groups/{groupId}/members/{uid}": { "schema": { "$ref": "#/entities/GroupMember" }, "description": "Group membership roster" },
+    "/groups/{groupId}/messages/{msgId}": { "schema": { "$ref": "#/entities/ChatMessage" }, "description": "Group chat messages" },
+    "/groups/{groupId}/polls/{pollId}": { "schema": { "$ref": "#/entities/Poll" }, "description": "Group polls" },
+    "/locations/{uid}": { "schema": { "$ref": "#/entities/LocationShare" }, "description": "Opt-in live GPS member locations" },
+    "/notifications/{notifId}": { "schema": { "$ref": "#/entities/Notification" }, "description": "Per-user in-app notifications" },
+    "/activityLogs/{logId}": { "schema": { "$ref": "#/entities/ActivityLog" }, "description": "Recent member activity feed" },
+    "/settings/global": { "schema": { "$ref": "#/entities/AppSettings" }, "description": "Global Super Admin settings" }
+  }
+}

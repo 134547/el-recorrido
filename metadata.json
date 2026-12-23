@@ -1,0 +1,6 @@
+{
+  "name": "TourMate",
+  "description": "Private tour management and social networking app for group travel to Wayanad, Kerala — featuring smart AI photo gallery, personal and group chats, live GPS maps, itinerary planning, and a Super Admin panel.",
+  "requestFramePermissions": ["geolocation", "microphone", "camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
