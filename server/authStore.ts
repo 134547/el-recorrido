@@ -887,6 +887,74 @@ export function deleteDocData(docPath: string): void {
   }
 }
 
+const EXCLUDED_BACKUP_COLLECTIONS = new Set(['driveConfig', 'driveQueue', 'driveLogs', 'driveBackups', 'driveFiles', 'appBackups']);
+
+export function exportStoreSnapshot(): { collections: Record<string, Record<string, DocData>>; recordCount: number } {
+  const store = readStore();
+  const collections: Record<string, Record<string, DocData>> = {};
+  let recordCount = 0;
+  for (const [col, docs] of Object.entries(store)) {
+    if (EXCLUDED_BACKUP_COLLECTIONS.has(col)) continue;
+    collections[col] = {};
+    for (const [id, data] of Object.entries(docs)) {
+      collections[col][id] = JSON.parse(JSON.stringify(data)) as DocData;
+      recordCount += 1;
+    }
+  }
+  return { collections, recordCount };
+}
+
+export async function restoreStoreSnapshot(
+  collections: Record<string, Record<string, DocData>>,
+): Promise<{ restoredCount: number }> {
+  const store = readStore();
+  const batchDocs: SupabaseDocumentRow[] = [];
+  const now = new Date().toISOString();
+  let restoredCount = 0;
+  for (const [col, docs] of Object.entries(collections)) {
+    if (EXCLUDED_BACKUP_COLLECTIONS.has(col) || !isValidCollectionPath(col) || !docs || typeof docs !== 'object') {
+      continue;
+    }
+    if (!store[col]) store[col] = {};
+    for (const [id, data] of Object.entries(docs)) {
+      if (!isValidSegment(id) || !data || typeof data !== 'object') continue;
+      store[col][id] = data;
+      const docPath = `${col}/${id}`;
+      batchDocs.push({
+        path: docPath,
+        collection_path: col,
+        doc_id: id,
+        data_json: data,
+        updated_at: now,
+      });
+      restoredCount += 1;
+    }
+  }
+  saveStore();
+  if (isSupabaseConfigured() && supabaseReady && batchDocs.length > 0) {
+    await supabaseUpsertDocumentsBatch(batchDocs);
+  }
+  if (isTursoConfigured() && tursoReady && batchDocs.length > 0) {
+    try {
+      const db = getDb();
+      const chunkSize = 50;
+      for (let i = 0; i < batchDocs.length; i += chunkSize) {
+        const chunk = batchDocs.slice(i, i + chunkSize);
+        await db.batch(
+          chunk.map((d) => ({
+            sql: `INSERT OR REPLACE INTO tm_documents (path, collection_path, doc_id, data_json, updated_at) VALUES (?, ?, ?, ?, ?)`,
+            args: [d.path, d.collection_path, d.doc_id, JSON.stringify(d.data_json), d.updated_at] as InValue[],
+          })),
+          'write',
+        );
+      }
+    } catch (err) {
+      console.error('Turso restore sync error:', err instanceof Error ? err.message : String(err));
+    }
+  }
+  return { restoredCount };
+}
+
 export function newDocId(): string {
   return crypto.randomBytes(10).toString('hex');
 }

@@ -913,6 +913,7 @@ export function SnapCameraView({
       const uploaded = await uploadFileWithProgress(file, {
         isPublic,
         maxSizeMb: settings.maxUploadSizeMb || 25,
+        driveContext: 'gallery',
       }).promise;
 
       const now = new Date().toISOString();

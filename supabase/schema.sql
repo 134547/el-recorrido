@@ -117,3 +117,59 @@ begin
     );
   end if;
 end $$;
+
+-- =====================================================================
+-- 5. Media Metadata Index (actual image/video/doc bytes live in Turso)
+-- =====================================================================
+create table if not exists public.media_files (
+  file_id text primary key,
+  storage_provider text not null default 'turso',
+  url text not null,
+  original_name text not null,
+  mime_type text not null default 'application/octet-stream',
+  size_bytes bigint not null default 0,
+  sha256 text not null default '',
+  context text not null default 'gallery',
+  conversation_id text not null default '',
+  group_id text not null default '',
+  uploader_id text not null default '',
+  uploader_name text not null default '',
+  is_public boolean not null default true,
+  is_deleted boolean not null default false,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create index if not exists idx_media_files_context on public.media_files (context);
+create index if not exists idx_media_files_uploader on public.media_files (uploader_id);
+create index if not exists idx_media_files_created on public.media_files (created_at desc);
+create index if not exists idx_media_files_sha256 on public.media_files (sha256);
+
+-- =====================================================================
+-- 6. Application Backups (database snapshots stored inside Supabase)
+-- =====================================================================
+create table if not exists public.app_backups (
+  id text primary key,
+  backup_type text not null default 'manual' check (backup_type in ('manual', 'daily', 'weekly', 'monthly', 'pre_restore')),
+  created_by text not null default 'Super Admin',
+  record_count integer not null default 0,
+  media_count integer not null default 0,
+  size_bytes bigint not null default 0,
+  snapshot_json jsonb not null default '{}'::jsonb,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists idx_app_backups_created on public.app_backups (created_at desc);
+create index if not exists idx_app_backups_type on public.app_backups (backup_type);
+
+-- Strict RLS on new tables (server-side service_role only)
+alter table public.media_files enable row level security;
+alter table public.app_backups enable row level security;
+
+revoke all on table public.media_files from anon, authenticated;
+revoke all on table public.app_backups from anon, authenticated;
+
+grant all privileges on table public.media_files to service_role;
+grant all privileges on table public.app_backups to service_role;
+
+notify pgrst, 'reload schema';

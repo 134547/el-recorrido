@@ -347,6 +347,7 @@ export function GalleryView({ isPublicMode = false, onRequestLogin, initialPhoto
       const handle = uploadFileWithProgress(file, {
         isPublic: uploadAsPublic,
         maxSizeMb: settings.maxUploadSizeMb,
+        driveContext: 'gallery',
         onProgress: (pct) => {
           setUploadQueue((prev) => prev.map((x) => (x.id === qid ? { ...x, progress: pct } : x)));
         },

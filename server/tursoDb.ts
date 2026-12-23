@@ -382,3 +382,335 @@ export function newId(prefix = ''): string {
   const id = crypto.randomBytes(10).toString('hex');
   return prefix ? `${prefix}-${id}` : id;
 }
+
+// ---------------------------------------------------------
+// Turso Binary Media Storage (images, videos, voice, docs)
+// Chunked into 512 KB BLOB rows so large files never hit limits
+// ---------------------------------------------------------
+const MEDIA_CHUNK_SIZE = 512 * 1024;
+let mediaSchemaInitialized = false;
+
+export interface TursoMediaMeta {
+  fileId: string;
+  originalName: string;
+  mimeType: string;
+  sizeBytes: number;
+  sha256: string;
+  chunkCount: number;
+  context: string;
+  conversationId: string;
+  groupId: string;
+  uploaderId: string;
+  uploaderName: string;
+  isPublic: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export async function ensureTursoMediaSchema(force = false): Promise<{ ready: boolean; tables: string[]; error?: string }> {
+  if (!isTursoConfigured()) {
+    return { ready: false, tables: [], error: 'Turso is not configured (missing TURSO_DATABASE_URL or TURSO_AUTH_TOKEN).' };
+  }
+  if (mediaSchemaInitialized && !force) {
+    return { ready: true, tables: ['media_blobs', 'media_chunks'] };
+  }
+  try {
+    const db = getDb();
+    await db.batch(
+      [
+        {
+          sql: `CREATE TABLE IF NOT EXISTS media_blobs (
+            file_id TEXT PRIMARY KEY,
+            original_name TEXT NOT NULL,
+            mime_type TEXT NOT NULL DEFAULT 'application/octet-stream',
+            size_bytes INTEGER NOT NULL DEFAULT 0,
+            sha256 TEXT NOT NULL DEFAULT '',
+            chunk_count INTEGER NOT NULL DEFAULT 0,
+            context TEXT NOT NULL DEFAULT 'gallery',
+            conversation_id TEXT NOT NULL DEFAULT '',
+            group_id TEXT NOT NULL DEFAULT '',
+            uploader_id TEXT NOT NULL DEFAULT '',
+            uploader_name TEXT NOT NULL DEFAULT '',
+            is_public INTEGER NOT NULL DEFAULT 1,
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+          )`,
+          args: [],
+        },
+        {
+          sql: `CREATE TABLE IF NOT EXISTS media_chunks (
+            file_id TEXT NOT NULL,
+            chunk_index INTEGER NOT NULL,
+            data BLOB NOT NULL,
+            PRIMARY KEY (file_id, chunk_index)
+          )`,
+          args: [],
+        },
+        { sql: `CREATE INDEX IF NOT EXISTS idx_media_blobs_sha256 ON media_blobs(sha256)`, args: [] },
+        { sql: `CREATE INDEX IF NOT EXISTS idx_media_blobs_context ON media_blobs(context)`, args: [] },
+        { sql: `CREATE INDEX IF NOT EXISTS idx_media_blobs_created ON media_blobs(created_at DESC)`, args: [] },
+      ],
+      'write',
+    );
+    mediaSchemaInitialized = true;
+    return { ready: true, tables: ['media_blobs', 'media_chunks'] };
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    return { ready: false, tables: [], error: msg };
+  }
+}
+
+function rowToMediaMeta(r: Record<string, unknown>): TursoMediaMeta {
+  return {
+    fileId: String(r.file_id || ''),
+    originalName: String(r.original_name || 'file'),
+    mimeType: String(r.mime_type || 'application/octet-stream'),
+    sizeBytes: Number(r.size_bytes || 0),
+    sha256: String(r.sha256 || ''),
+    chunkCount: Number(r.chunk_count || 0),
+    context: String(r.context || 'gallery'),
+    conversationId: String(r.conversation_id || ''),
+    groupId: String(r.group_id || ''),
+    uploaderId: String(r.uploader_id || ''),
+    uploaderName: String(r.uploader_name || ''),
+    isPublic: Number(r.is_public ?? 1) === 1,
+    createdAt: String(r.created_at || ''),
+    updatedAt: String(r.updated_at || ''),
+  };
+}
+
+export async function saveMediaToTurso(opts: {
+  buffer: Buffer;
+  originalName: string;
+  mimeType: string;
+  context?: string;
+  conversationId?: string;
+  groupId?: string;
+  uploaderId: string;
+  uploaderName: string;
+  isPublic: boolean;
+}): Promise<{ meta: TursoMediaMeta; deduplicated: boolean }> {
+  const schema = await ensureTursoMediaSchema();
+  if (!schema.ready) {
+    throw new Error(schema.error || 'Turso media storage is not ready.');
+  }
+  const db = getDb();
+  const sha256 = crypto.createHash('sha256').update(opts.buffer).digest('hex');
+
+  // Deduplicate identical uploads to save Turso storage space
+  const existing = await db.execute({
+    sql: `SELECT * FROM media_blobs WHERE sha256 = ? AND is_public = ? LIMIT 1`,
+    args: [sha256, opts.isPublic ? 1 : 0],
+  });
+  if (existing.rows.length > 0) {
+    return {
+      meta: rowToMediaMeta(existing.rows[0] as unknown as Record<string, unknown>),
+      deduplicated: true,
+    };
+  }
+
+  const fileId = crypto.randomBytes(12).toString('hex');
+  const now = new Date().toISOString();
+  const chunkCount = Math.max(1, Math.ceil(opts.buffer.length / MEDIA_CHUNK_SIZE));
+  const meta: TursoMediaMeta = {
+    fileId,
+    originalName: opts.originalName,
+    mimeType: opts.mimeType || 'application/octet-stream',
+    sizeBytes: opts.buffer.length,
+    sha256,
+    chunkCount,
+    context: opts.context || 'gallery',
+    conversationId: opts.conversationId || '',
+    groupId: opts.groupId || '',
+    uploaderId: opts.uploaderId,
+    uploaderName: opts.uploaderName,
+    isPublic: opts.isPublic,
+    createdAt: now,
+    updatedAt: now,
+  };
+
+  // Write chunks first in small batches so a failed chunk never leaves an orphaned valid meta row
+  for (let i = 0; i < chunkCount; i++) {
+    const start = i * MEDIA_CHUNK_SIZE;
+    const end = Math.min(opts.buffer.length, start + MEDIA_CHUNK_SIZE);
+    const slice = opts.buffer.subarray(start, end);
+    const blobBytes = new Uint8Array(slice.buffer, slice.byteOffset, slice.byteLength);
+    await db.execute({
+      sql: `INSERT OR REPLACE INTO media_chunks (file_id, chunk_index, data) VALUES (?, ?, ?)`,
+      args: [fileId, i, blobBytes],
+    });
+  }
+
+  await db.execute({
+    sql: `INSERT INTO media_blobs (
+      file_id, original_name, mime_type, size_bytes, sha256, chunk_count,
+      context, conversation_id, group_id, uploader_id, uploader_name, is_public,
+      created_at, updated_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    args: [
+      meta.fileId,
+      meta.originalName,
+      meta.mimeType,
+      meta.sizeBytes,
+      meta.sha256,
+      meta.chunkCount,
+      meta.context,
+      meta.conversationId,
+      meta.groupId,
+      meta.uploaderId,
+      meta.uploaderName,
+      meta.isPublic ? 1 : 0,
+      meta.createdAt,
+      meta.updatedAt,
+    ],
+  });
+
+  return { meta, deduplicated: false };
+}
+
+export async function getMediaMetaFromTurso(fileId: string): Promise<TursoMediaMeta | null> {
+  if (!isTursoConfigured()) return null;
+  const schema = await ensureTursoMediaSchema();
+  if (!schema.ready) return null;
+  const db = getDb();
+  const res = await db.execute({
+    sql: `SELECT * FROM media_blobs WHERE file_id = ? LIMIT 1`,
+    args: [fileId],
+  });
+  if (res.rows.length === 0) return null;
+  return rowToMediaMeta(res.rows[0] as unknown as Record<string, unknown>);
+}
+
+export async function getMediaBufferFromTurso(fileId: string): Promise<{ meta: TursoMediaMeta; buffer: Buffer } | null> {
+  const meta = await getMediaMetaFromTurso(fileId);
+  if (!meta) return null;
+  const db = getDb();
+  const res = await db.execute({
+    sql: `SELECT chunk_index, data FROM media_chunks WHERE file_id = ? ORDER BY chunk_index ASC`,
+    args: [fileId],
+  });
+  if (res.rows.length === 0) return null;
+  const parts: Buffer[] = [];
+  for (const row of res.rows) {
+    const raw = row.data;
+    if (raw instanceof ArrayBuffer) {
+      parts.push(Buffer.from(raw));
+    } else if (ArrayBuffer.isView(raw)) {
+      parts.push(Buffer.from(raw.buffer, raw.byteOffset, raw.byteLength));
+    } else if (typeof raw === 'string') {
+      parts.push(Buffer.from(raw, 'base64'));
+    }
+  }
+  const buffer = Buffer.concat(parts);
+  return { meta, buffer };
+}
+
+export async function updateMediaVisibilityInTurso(fileId: string, isPublic: boolean): Promise<boolean> {
+  if (!isTursoConfigured()) return false;
+  const schema = await ensureTursoMediaSchema();
+  if (!schema.ready) return false;
+  const db = getDb();
+  const res = await db.execute({
+    sql: `UPDATE media_blobs SET is_public = ?, updated_at = ? WHERE file_id = ?`,
+    args: [isPublic ? 1 : 0, new Date().toISOString(), fileId],
+  });
+  return Number(res.rowsAffected || 0) > 0;
+}
+
+export async function deleteMediaFromTurso(fileId: string): Promise<boolean> {
+  if (!isTursoConfigured()) return false;
+  const schema = await ensureTursoMediaSchema();
+  if (!schema.ready) return false;
+  const db = getDb();
+  await db.batch(
+    [
+      { sql: `DELETE FROM media_chunks WHERE file_id = ?`, args: [fileId] },
+      { sql: `DELETE FROM media_blobs WHERE file_id = ?`, args: [fileId] },
+    ],
+    'write',
+  );
+  return true;
+}
+
+export async function getTursoMediaStats(): Promise<{
+  ready: boolean;
+  fileCount: number;
+  totalBytes: number;
+  photoCount: number;
+  videoCount: number;
+  documentCount: number;
+  audioCount: number;
+  chatAttachmentCount: number;
+  recentFiles: TursoMediaMeta[];
+  tables: string[];
+  error?: string;
+}> {
+  if (!isTursoConfigured()) {
+    return {
+      ready: false,
+      fileCount: 0,
+      totalBytes: 0,
+      photoCount: 0,
+      videoCount: 0,
+      documentCount: 0,
+      audioCount: 0,
+      chatAttachmentCount: 0,
+      recentFiles: [],
+      tables: [],
+      error: 'Turso is not configured.',
+    };
+  }
+  const schema = await ensureTursoMediaSchema();
+  if (!schema.ready) {
+    return {
+      ready: false,
+      fileCount: 0,
+      totalBytes: 0,
+      photoCount: 0,
+      videoCount: 0,
+      documentCount: 0,
+      audioCount: 0,
+      chatAttachmentCount: 0,
+      recentFiles: [],
+      tables: [],
+      error: schema.error,
+    };
+  }
+  const db = getDb();
+  const [sumRes, listRes, tblRes] = await Promise.all([
+    db.execute({
+      sql: `SELECT
+        COUNT(*) AS total_count,
+        COALESCE(SUM(size_bytes), 0) AS total_bytes,
+        SUM(CASE WHEN mime_type LIKE 'image/%' THEN 1 ELSE 0 END) AS photo_count,
+        SUM(CASE WHEN mime_type LIKE 'video/%' THEN 1 ELSE 0 END) AS video_count,
+        SUM(CASE WHEN mime_type LIKE 'audio/%' THEN 1 ELSE 0 END) AS audio_count,
+        SUM(CASE WHEN mime_type NOT LIKE 'image/%' AND mime_type NOT LIKE 'video/%' AND mime_type NOT LIKE 'audio/%' THEN 1 ELSE 0 END) AS doc_count,
+        SUM(CASE WHEN context IN ('group_chat', 'personal_chat') THEN 1 ELSE 0 END) AS chat_count
+      FROM media_blobs`,
+      args: [],
+    }),
+    db.execute({
+      sql: `SELECT * FROM media_blobs ORDER BY created_at DESC LIMIT 20`,
+      args: [],
+    }),
+    db.execute({
+      sql: `SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('media_blobs', 'media_chunks', 'tm_credentials', 'tm_documents', 'tm_sessions') ORDER BY name`,
+      args: [],
+    }),
+  ]);
+  const s = (sumRes.rows[0] || {}) as Record<string, unknown>;
+  return {
+    ready: true,
+    fileCount: Number(s.total_count || 0),
+    totalBytes: Number(s.total_bytes || 0),
+    photoCount: Number(s.photo_count || 0),
+    videoCount: Number(s.video_count || 0),
+    audioCount: Number(s.audio_count || 0),
+    documentCount: Number(s.doc_count || 0),
+    chatAttachmentCount: Number(s.chat_count || 0),
+    recentFiles: listRes.rows.map((r) => rowToMediaMeta(r as unknown as Record<string, unknown>)),
+    tables: tblRes.rows.map((r) => String(r.name)),
+  };
+}
+

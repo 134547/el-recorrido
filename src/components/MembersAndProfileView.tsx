@@ -266,6 +266,7 @@ export function MembersAndProfileView({ mode, onNavigate }: MembersAndProfileVie
       const uploaded = await uploadFileWithProgress(file, {
         isPublic: true,
         maxSizeMb: Math.min(10, settings.maxUploadSizeMb || 10),
+        driveContext: 'profile_photo',
       }).promise;
       await updateOwnProfile({ photoURL: uploaded.url });
       setStatusMsg({ type: 'ok', text: 'Profile photo updated.' });

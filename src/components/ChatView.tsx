@@ -544,7 +544,13 @@ export function ChatView({ mode }: ChatViewProps) {
         const blob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
         const file = new File([blob], `voice_${Date.now()}.webm`, { type: 'audio/webm' });
         try {
-          const uploaded = await uploadFileWithProgress(file, { isPublic: false, maxSizeMb: settings.maxUploadSizeMb }).promise;
+          const uploaded = await uploadFileWithProgress(file, {
+            isPublic: false,
+            maxSizeMb: settings.maxUploadSizeMb,
+            driveContext: mode === 'group' ? 'group_chat' : 'personal_chat',
+            conversationId: mode === 'dm' ? selectedRoomId || undefined : undefined,
+            groupId: mode === 'group' ? selectedRoomId || undefined : undefined,
+          }).promise;
           await handleSendAttachments(
             [
               {
@@ -1391,6 +1397,9 @@ export function ChatView({ mode }: ChatViewProps) {
         open={uploadModalOpen}
         onClose={() => setUploadModalOpen(false)}
         maxUploadSizeMb={settings.maxUploadSizeMb}
+        driveContext={mode === 'group' ? 'group_chat' : 'personal_chat'}
+        conversationId={mode === 'dm' ? selectedRoomId || undefined : undefined}
+        groupId={mode === 'group' ? selectedRoomId || undefined : undefined}
         onSendAttachments={handleSendAttachments}
       />
 

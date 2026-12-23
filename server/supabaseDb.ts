@@ -487,3 +487,165 @@ export async function supabaseFetchLoginLogs(maxRows = 50): Promise<SupabaseLogi
   }
   return (await res.json()) as SupabaseLoginLogRow[];
 }
+
+// ---------------------------------------------------------
+// Optional Storage & Backup Tables (media_files, app_backups)
+// Graceful fallback when user hasn't run the SQL update yet
+// ---------------------------------------------------------
+export interface SupabaseMediaFileRow {
+  file_id: string;
+  storage_provider: string;
+  url: string;
+  original_name: string;
+  mime_type: string;
+  size_bytes: number;
+  sha256: string;
+  context: string;
+  conversation_id?: string;
+  group_id?: string;
+  uploader_id: string;
+  uploader_name: string;
+  is_public: boolean;
+  is_deleted?: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface SupabaseBackupRow {
+  id: string;
+  backup_type: 'manual' | 'daily' | 'weekly' | 'monthly' | 'pre_restore';
+  created_by: string;
+  record_count: number;
+  media_count: number;
+  size_bytes: number;
+  snapshot_json?: Record<string, unknown>;
+  created_at: string;
+}
+
+export async function supabaseCheckStorageTables(): Promise<{
+  mediaFilesTable: boolean;
+  appBackupsTable: boolean;
+}> {
+  if (!isSupabaseConfigured()) {
+    return { mediaFilesTable: false, appBackupsTable: false };
+  }
+  const check = async (tbl: string) => {
+    try {
+      const res = await sbFetch(`/rest/v1/${tbl}?select=*&limit=0`, {
+        method: 'GET',
+        headers: getHeaders(),
+      });
+      return res.ok;
+    } catch {
+      return false;
+    }
+  };
+  const [mediaFilesTable, appBackupsTable] = await Promise.all([
+    check('media_files'),
+    check('app_backups'),
+  ]);
+  return { mediaFilesTable, appBackupsTable };
+}
+
+export async function supabaseUpsertMediaFile(row: SupabaseMediaFileRow): Promise<boolean> {
+  if (!isSupabaseConfigured()) return false;
+  try {
+    const res = await sbFetch('/rest/v1/media_files?on_conflict=file_id', {
+      method: 'POST',
+      headers: getHeaders({ Prefer: 'resolution=merge-duplicates,return=minimal' }),
+      body: JSON.stringify(row),
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
+export async function supabasePatchMediaFile(fileId: string, patch: Partial<SupabaseMediaFileRow>): Promise<boolean> {
+  if (!isSupabaseConfigured()) return false;
+  try {
+    const res = await sbFetch(`/rest/v1/media_files?file_id=eq.${encodeURIComponent(fileId)}`, {
+      method: 'PATCH',
+      headers: getHeaders({ Prefer: 'return=minimal' }),
+      body: JSON.stringify(patch),
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
+export async function supabaseDeleteMediaFile(fileId: string): Promise<boolean> {
+  if (!isSupabaseConfigured()) return false;
+  try {
+    const res = await sbFetch(`/rest/v1/media_files?file_id=eq.${encodeURIComponent(fileId)}`, {
+      method: 'DELETE',
+      headers: getHeaders({ Prefer: 'return=minimal' }),
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
+export async function supabaseFetchMediaFiles(maxRows = 50): Promise<{ ok: boolean; rows: SupabaseMediaFileRow[] }> {
+  if (!isSupabaseConfigured()) return { ok: false, rows: [] };
+  const limit = Math.min(Math.max(1, maxRows), 200);
+  try {
+    const res = await sbFetch(
+      `/rest/v1/media_files?select=*&is_deleted=eq.false&order=created_at.desc&limit=${limit}`,
+      { method: 'GET', headers: getHeaders() },
+    );
+    if (!res.ok) return { ok: false, rows: [] };
+    return { ok: true, rows: (await res.json()) as SupabaseMediaFileRow[] };
+  } catch {
+    return { ok: false, rows: [] };
+  }
+}
+
+export async function supabaseInsertBackup(row: SupabaseBackupRow): Promise<{ ok: boolean; error?: string }> {
+  if (!isSupabaseConfigured()) return { ok: false, error: 'Supabase not configured.' };
+  try {
+    const res = await sbFetch('/rest/v1/app_backups?on_conflict=id', {
+      method: 'POST',
+      headers: getHeaders({ Prefer: 'resolution=merge-duplicates,return=minimal' }),
+      body: JSON.stringify(row),
+    });
+    if (!res.ok) {
+      return { ok: false, error: redactSecret(await res.text().catch(() => `HTTP ${res.status}`)) };
+    }
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, error: redactSecret(err instanceof Error ? err.message : String(err)) };
+  }
+}
+
+export async function supabaseFetchBackups(maxRows = 25): Promise<{ ok: boolean; rows: SupabaseBackupRow[] }> {
+  if (!isSupabaseConfigured()) return { ok: false, rows: [] };
+  const limit = Math.min(Math.max(1, maxRows), 100);
+  try {
+    const res = await sbFetch(
+      `/rest/v1/app_backups?select=id,backup_type,created_by,record_count,media_count,size_bytes,created_at&order=created_at.desc&limit=${limit}`,
+      { method: 'GET', headers: getHeaders() },
+    );
+    if (!res.ok) return { ok: false, rows: [] };
+    return { ok: true, rows: (await res.json()) as SupabaseBackupRow[] };
+  } catch {
+    return { ok: false, rows: [] };
+  }
+}
+
+export async function supabaseFetchBackupById(id: string): Promise<SupabaseBackupRow | null> {
+  if (!isSupabaseConfigured()) return null;
+  try {
+    const res = await sbFetch(
+      `/rest/v1/app_backups?id=eq.${encodeURIComponent(id)}&select=*&limit=1`,
+      { method: 'GET', headers: getHeaders() },
+    );
+    if (!res.ok) return null;
+    const rows = (await res.json()) as SupabaseBackupRow[];
+    return rows[0] || null;
+  } catch {
+    return null;
+  }
+}

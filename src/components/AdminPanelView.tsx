@@ -52,6 +52,7 @@ import {
 } from '../lib/tourService.ts';
 import { formatBytes, formatRelativeTime } from '../lib/files.ts';
 import { UserAvatar, SafeMediaImage } from './BrandMark.tsx';
+import { CloudStorageAdminSection } from './CloudStorageAdminSection.tsx';
 import type {
   UserProfile,
   MediaItem,
@@ -72,6 +73,7 @@ type AdminSection =
   | 'faces'
   | 'tours'
   | 'announcements'
+  | 'storage'
   | 'settings';
 
 export function AdminPanelView() {
@@ -501,6 +503,7 @@ export function AdminPanelView() {
     { id: 'faces', label: 'AI Faces', icon: Sparkles },
     { id: 'tours', label: 'Tours & Plan', icon: CalendarDays },
     { id: 'announcements', label: 'Announcements', icon: Megaphone },
+    { id: 'storage', label: 'Storage', icon: HardDrive },
     { id: 'settings', label: 'Settings', icon: Settings },
   ];
 
@@ -1249,7 +1252,7 @@ export function AdminPanelView() {
                 </div>
                 <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 space-y-1 text-xs">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-semibold text-slate-900 dark:text-white">Turso Database (Fallback)</span>
+                    <span className="font-semibold text-slate-900 dark:text-white">Turso Cloud (Images &amp; Fallback)</span>
                     <span className={`text-[11px] font-semibold ${databaseStatus?.tursoConfigured ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'}`}>
                       {databaseStatus?.tursoConfigured ? 'Connected' : 'Pending Secrets'}
                     </span>
@@ -1294,6 +1297,8 @@ export function AdminPanelView() {
               </div>
             </div>
           )}
+
+          {section === 'storage' && <CloudStorageAdminSection />}
         </div>
     </div>
   );

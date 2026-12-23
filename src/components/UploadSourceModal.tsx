@@ -44,6 +44,9 @@ interface UploadSourceModalProps {
   open: boolean;
   onClose: () => void;
   maxUploadSizeMb: number;
+  driveContext?: 'group_chat' | 'personal_chat' | 'gallery' | 'auto';
+  conversationId?: string;
+  groupId?: string;
   onSendAttachments: (attachments: MessageAttachment[], caption: string) => Promise<void>;
 }
 
@@ -51,6 +54,9 @@ export function UploadSourceModal({
   open,
   onClose,
   maxUploadSizeMb,
+  driveContext = 'auto',
+  conversationId,
+  groupId,
   onSendAttachments,
 }: UploadSourceModalProps) {
   const [step, setStep] = useState<'source' | 'gallery' | 'staging'>('source');
@@ -159,6 +165,9 @@ export function UploadSourceModal({
     const handle = uploadFileWithProgress(item.file, {
       isPublic: false,
       maxSizeMb: maxUploadSizeMb,
+      driveContext,
+      conversationId,
+      groupId,
       onProgress: (pct) => {
         setStaged((prev) =>
           prev.map((x) => (x.id === itemId ? { ...x, progress: pct, status: 'uploading' } : x)),
@@ -270,6 +279,9 @@ export function UploadSourceModal({
           const handle = uploadFileWithProgress(item.file, {
             isPublic: false,
             maxSizeMb: maxUploadSizeMb,
+            driveContext,
+            conversationId,
+            groupId,
             onProgress: (pct) => {
               setStaged((prev) =>
                 prev.map((x) =>

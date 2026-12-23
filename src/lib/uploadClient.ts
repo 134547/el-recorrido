@@ -10,6 +10,8 @@ export interface UploadResult {
   sizeBytes: number;
   isPublic: boolean;
   deduplicated: boolean;
+  driveQueueStatus?: string;
+  driveFileId?: string;
 }
 
 export interface UploadHandle {
@@ -108,7 +110,25 @@ export function validateFileForUpload(file: File, maxSizeMb = MAX_DEFAULT_UPLOAD
 
 export function uploadFileWithProgress(
   file: File,
-  opts: { isPublic?: boolean; maxSizeMb?: number; folder?: string; onProgress?: (pct: number) => void },
+  opts: {
+    isPublic?: boolean;
+    maxSizeMb?: number;
+    folder?: string;
+    driveContext?:
+      | 'gallery'
+      | 'gallery_group'
+      | 'gallery_individual'
+      | 'group_chat'
+      | 'personal_chat'
+      | 'profile_photo'
+      | 'tour_info'
+      | 'report'
+      | 'document'
+      | 'auto';
+    conversationId?: string;
+    groupId?: string;
+    onProgress?: (pct: number) => void;
+  },
 ): UploadHandle {
   let xhr: XMLHttpRequest | null = null;
   let cancelled = false;
@@ -163,6 +183,9 @@ export function uploadFileWithProgress(
           base64Data,
           isPublic: Boolean(opts.isPublic),
           maxSizeMb: opts.maxSizeMb ?? MAX_DEFAULT_UPLOAD_MB,
+          driveContext: opts.driveContext || 'auto',
+          conversationId: opts.conversationId,
+          groupId: opts.groupId,
         }),
       );
     });

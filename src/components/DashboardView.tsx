@@ -252,6 +252,7 @@ export function DashboardView({
         const uploaded = await uploadFileWithProgress(file, {
           isPublic: true,
           maxSizeMb: settings.maxUploadSizeMb || 25,
+          driveContext: 'gallery',
         }).promise;
         const cleanTitle = file.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').slice(0, 120);
         const now = new Date().toISOString();

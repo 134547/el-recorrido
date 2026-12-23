@@ -40,6 +40,8 @@ import {
   canReadDoc,
   canListCollection,
   canWriteDoc,
+  exportStoreSnapshot,
+  restoreStoreSnapshot,
   type SessionRecord,
   type QueryFilter,
   type QueryOrder,
@@ -55,13 +57,31 @@ import {
   isSupabaseConfigured,
   getSupabaseConfigStatus,
   supabaseCheckTables,
+  supabaseCheckStorageTables,
   supabaseUpsertUser,
   supabaseRecordUserLoginSuccess,
   supabaseDeleteUser,
   supabaseRecordLoginLog,
   supabaseFetchLoginLogs,
+  supabaseUpsertMediaFile,
+  supabasePatchMediaFile,
+  supabaseDeleteMediaFile,
+  supabaseFetchMediaFiles,
+  supabaseInsertBackup,
+  supabaseFetchBackups,
+  supabaseFetchBackupById,
   type SupabaseLoginLogRow,
 } from './server/supabaseDb.ts';
+import {
+  isTursoConfigured,
+  ensureTursoMediaSchema,
+  saveMediaToTurso,
+  getMediaMetaFromTurso,
+  getMediaBufferFromTurso,
+  updateMediaVisibilityInTurso,
+  deleteMediaFromTurso,
+  getTursoMediaStats,
+} from './server/tursoDb.ts';
 
 const PORT = Number(process.env.PORT) || 3000;
 const WORKSPACE_ROOT = process.cwd();
@@ -256,6 +276,14 @@ function getUserPayload(uid: string) {
 async function startServer() {
   await initStoreBackend();
   ensureSeededDefaults();
+  if (isTursoConfigured()) {
+    const tursoMedia = await ensureTursoMediaSchema(true);
+    if (tursoMedia.ready) {
+      console.log(`Turso media storage ready (tables: ${tursoMedia.tables.join(', ')}).`);
+    } else {
+      console.warn(`Turso media schema warning: ${tursoMedia.error || 'unknown error'}`);
+    }
+  }
 
   const app = express();
   app.set('trust proxy', 1);
@@ -363,13 +391,15 @@ async function startServer() {
   }
 
   // Health check
-  app.get('/api/health', (_req: Request, res: Response) => {
+  app.get('/api/health', async (_req: Request, res: Response) => {
+    const tursoMedia = isTursoConfigured() ? await ensureTursoMediaSchema() : { ready: false, tables: [] as string[] };
     res.json({
       ok: true,
       service: 'tourmate-api',
       auth: 'username-password-admin-only',
       database: getDatabaseStatus(),
       supabase: getSupabaseConfigStatus(),
+      tursoMedia: { ready: tursoMedia.ready, tables: tursoMedia.tables },
       storage: getImageKitConfigStatus(),
       timestamp: new Date().toISOString(),
     });
@@ -962,6 +992,23 @@ async function startServer() {
     base64Data: z.string().min(1),
     isPublic: z.boolean().optional().default(true),
     maxSizeMb: z.number().min(1).max(50).optional().default(25),
+    driveContext: z
+      .enum([
+        'gallery',
+        'gallery_group',
+        'gallery_individual',
+        'group_chat',
+        'personal_chat',
+        'profile_photo',
+        'tour_info',
+        'report',
+        'document',
+        'auto',
+      ])
+      .optional()
+      .default('auto'),
+    conversationId: z.string().max(120).optional(),
+    groupId: z.string().max(120).optional(),
   });
 
   app.post('/api/media/upload', requireAuth, async (req: AuthedRequest, res: Response) => {
@@ -994,7 +1041,77 @@ async function startServer() {
       return;
     }
 
-    // Upload directly to ImageKit CDN when IMAGEKIT_* secrets are configured
+    // PRIMARY: Save actual binary image/video/voice/document bytes in Turso Cloud DB
+    if (isTursoConfigured()) {
+      try {
+        const { meta, deduplicated } = await saveMediaToTurso({
+          buffer,
+          originalName: cleanName,
+          mimeType: parsed.data.mimeType,
+          context: parsed.data.driveContext || 'gallery',
+          conversationId: parsed.data.conversationId || '',
+          groupId: parsed.data.groupId || '',
+          uploaderId: req.user!.uid,
+          uploaderName: req.user!.displayName,
+          isPublic: parsed.data.isPublic,
+        });
+        const url = `/api/media/${meta.fileId}`;
+        const sbRow = {
+          file_id: meta.fileId,
+          storage_provider: 'turso',
+          url,
+          original_name: meta.originalName,
+          mime_type: meta.mimeType,
+          size_bytes: meta.sizeBytes,
+          sha256: meta.sha256,
+          context: meta.context,
+          conversation_id: meta.conversationId,
+          group_id: meta.groupId,
+          uploader_id: meta.uploaderId,
+          uploader_name: meta.uploaderName,
+          is_public: meta.isPublic,
+          is_deleted: false,
+          created_at: meta.createdAt,
+          updated_at: meta.updatedAt,
+        };
+        // Save metadata in Supabase media_files table (and mirror in app_documents for graceful upgrade)
+        supabaseUpsertMediaFile(sbRow).catch(() => {});
+        setDocData(`mediaFiles/${meta.fileId}`, {
+          fileId: meta.fileId,
+          storageProvider: 'turso',
+          url,
+          originalName: meta.originalName,
+          mimeType: meta.mimeType,
+          sizeBytes: meta.sizeBytes,
+          sha256: meta.sha256,
+          context: meta.context,
+          conversationId: meta.conversationId,
+          groupId: meta.groupId,
+          uploaderId: meta.uploaderId,
+          uploaderName: meta.uploaderName,
+          isPublic: meta.isPublic,
+          createdAt: meta.createdAt,
+          updatedAt: meta.updatedAt,
+        });
+        res.status(deduplicated ? 200 : 201).json({
+          fileId: meta.fileId,
+          url,
+          hdUrl: url,
+          thumbnailUrl: url,
+          originalName: cleanName,
+          mimeType: meta.mimeType,
+          sizeBytes: meta.sizeBytes,
+          isPublic: meta.isPublic,
+          storageProvider: 'turso',
+          deduplicated,
+        });
+        return;
+      } catch (err) {
+        console.error('Turso media upload error:', err instanceof Error ? err.message : String(err));
+      }
+    }
+
+    // FALLBACK 1: ImageKit CDN (if Turso unavailable and ImageKit is configured)
     if (isImageKitConfigured()) {
       try {
         const ik = await uploadToImageKit({
@@ -1004,6 +1121,25 @@ async function startServer() {
           folder: '/tourmate',
           tags: [parsed.data.isPublic ? 'public' : 'private', req.user!.username],
         });
+        const nowIso = new Date().toISOString();
+        supabaseUpsertMediaFile({
+          file_id: ik.fileId,
+          storage_provider: 'imagekit',
+          url: ik.url,
+          original_name: cleanName,
+          mime_type: parsed.data.mimeType,
+          size_bytes: ik.size,
+          sha256: crypto.createHash('sha256').update(buffer).digest('hex'),
+          context: parsed.data.driveContext || 'gallery',
+          conversation_id: parsed.data.conversationId || '',
+          group_id: parsed.data.groupId || '',
+          uploader_id: req.user!.uid,
+          uploader_name: req.user!.displayName,
+          is_public: parsed.data.isPublic,
+          is_deleted: false,
+          created_at: nowIso,
+          updated_at: nowIso,
+        }).catch(() => {});
         res.status(201).json({
           fileId: ik.fileId,
           url: ik.url,
@@ -1024,7 +1160,7 @@ async function startServer() {
       }
     }
 
-    // Local fallback while ImageKit keys are not yet added to Secrets
+    // FALLBACK 2: Local disk while cloud storage is unavailable
     const sha256 = crypto.createHash('sha256').update(buffer).digest('hex');
     const index = readUploadIndex();
     const existing = Object.values(index).find((rec) => rec.sha256 === sha256);
@@ -1079,12 +1215,272 @@ async function startServer() {
     });
   });
 
-  app.get('/api/media/:fileId', (req: Request, res: Response) => {
+  // ---------------------------------------------------------
+  // Super Admin: Supabase + Turso Storage & Backup Management
+  // ---------------------------------------------------------
+  app.get('/api/admin/storage/overview', requireAuth, async (req: AuthedRequest, res: Response) => {
+    if (!req.user!.isAdmin) {
+      res.status(403).json({ error: 'Super Admin access required.' });
+      return;
+    }
+    const dbStatus = getDatabaseStatus();
+    const [sbCore, sbStorage, tursoStats, sbBackupsRes, sbMediaRes] = await Promise.all([
+      dbStatus.supabaseConfigured ? supabaseCheckTables() : Promise.resolve(null),
+      dbStatus.supabaseConfigured ? supabaseCheckStorageTables() : Promise.resolve({ mediaFilesTable: false, appBackupsTable: false }),
+      getTursoMediaStats(),
+      dbStatus.supabaseConfigured ? supabaseFetchBackups(25) : Promise.resolve({ ok: false, rows: [] }),
+      dbStatus.supabaseConfigured ? supabaseFetchMediaFiles(20) : Promise.resolve({ ok: false, rows: [] }),
+    ]);
+
+    const fallbackBackups = runCollectionQuery('appBackups', [], [{ field: 'created_at', dir: 'desc' }], 25).map((r) => ({
+      id: r.id,
+      backup_type: String(r.data.backup_type || 'manual'),
+      created_by: String(r.data.created_by || 'Super Admin'),
+      record_count: Number(r.data.record_count || 0),
+      media_count: Number(r.data.media_count || 0),
+      size_bytes: Number(r.data.size_bytes || 0),
+      created_at: String(r.data.created_at || ''),
+      source: 'app_documents',
+    }));
+
+    const backups = sbBackupsRes.ok
+      ? sbBackupsRes.rows.map((b) => ({ ...b, source: 'app_backups' }))
+      : fallbackBackups;
+
+    res.json({
+      supabase: {
+        configured: dbStatus.supabaseConfigured,
+        ready: dbStatus.supabaseReady,
+        coreCheck: sbCore,
+        mediaFilesTable: sbStorage.mediaFilesTable,
+        appBackupsTable: sbStorage.appBackupsTable,
+        indexedMediaCount: sbMediaRes.ok ? sbMediaRes.rows.length : 0,
+      },
+      turso: {
+        configured: dbStatus.tursoConfigured,
+        ready: tursoStats.ready,
+        tables: tursoStats.tables,
+        fileCount: tursoStats.fileCount,
+        totalBytes: tursoStats.totalBytes,
+        photoCount: tursoStats.photoCount,
+        videoCount: tursoStats.videoCount,
+        audioCount: tursoStats.audioCount,
+        documentCount: tursoStats.documentCount,
+        chatAttachmentCount: tursoStats.chatAttachmentCount,
+        recentFiles: tursoStats.recentFiles,
+        error: tursoStats.error,
+      },
+      backups,
+    });
+  });
+
+  app.post('/api/admin/storage/init-turso', requireAuth, async (req: AuthedRequest, res: Response) => {
+    if (!req.user!.isAdmin) {
+      res.status(403).json({ error: 'Super Admin access required.' });
+      return;
+    }
+    const result = await ensureTursoMediaSchema(true);
+    if (!result.ready) {
+      res.status(502).json({ ok: false, error: result.error || 'Could not create Turso media tables.' });
+      return;
+    }
+    res.json({ ok: true, tables: result.tables });
+  });
+
+  const BACKUPS_DIR = path.resolve(WORKSPACE_ROOT, 'data', 'backups');
+  if (!fs.existsSync(BACKUPS_DIR)) {
+    fs.mkdirSync(BACKUPS_DIR, { recursive: true, mode: 0o700 });
+  }
+
+  async function createSupabaseSnapshotBackup(
+    backupType: 'manual' | 'daily' | 'weekly' | 'monthly' | 'pre_restore',
+    createdBy: string,
+  ) {
+    const now = new Date().toISOString();
+    const id = `bkp_${Date.now()}_${crypto.randomBytes(4).toString('hex')}`;
+    const snap = exportStoreSnapshot();
+    const tursoStats = await getTursoMediaStats();
+    const users = Object.values(readCredentials()).map((u) => ({
+      uid: u.uid,
+      username: u.username,
+      displayName: u.displayName,
+      role: u.role,
+      status: u.status,
+      createdAt: u.createdAt,
+    }));
+    const payload = {
+      version: 1,
+      backupId: id,
+      backupType,
+      createdBy,
+      createdAt: now,
+      users,
+      collections: snap.collections,
+      tursoMediaSummary: {
+        fileCount: tursoStats.fileCount,
+        totalBytes: tursoStats.totalBytes,
+        photoCount: tursoStats.photoCount,
+        videoCount: tursoStats.videoCount,
+      },
+    };
+    const rawJson = JSON.stringify(payload);
+    const sizeBytes = Buffer.byteLength(rawJson, 'utf8');
+
+    // Save local safety copy
+    const localFile = path.resolve(BACKUPS_DIR, `${id}.json`);
+    if (isSafeResolvedPath(localFile, BACKUPS_DIR)) {
+      fs.writeFileSync(localFile, rawJson, { encoding: 'utf8', mode: 0o600 });
+    }
+
+    // Save in Supabase app_backups table (with app_documents fallback if SQL update hasn't been run yet)
+    let savedToTable = false;
+    if (isSupabaseConfigured()) {
+      const sbRes = await supabaseInsertBackup({
+        id,
+        backup_type: backupType,
+        created_by: createdBy,
+        record_count: snap.recordCount,
+        media_count: tursoStats.fileCount,
+        size_bytes: sizeBytes,
+        snapshot_json: payload,
+        created_at: now,
+      });
+      savedToTable = sbRes.ok;
+    }
+    if (!savedToTable) {
+      setDocData(`appBackups/${id}`, {
+        id,
+        backup_type: backupType,
+        created_by: createdBy,
+        record_count: snap.recordCount,
+        media_count: tursoStats.fileCount,
+        size_bytes: sizeBytes,
+        created_at: now,
+        localFile: `${id}.json`,
+      });
+    }
+    return {
+      id,
+      backup_type: backupType,
+      created_by: createdBy,
+      record_count: snap.recordCount,
+      media_count: tursoStats.fileCount,
+      size_bytes: sizeBytes,
+      created_at: now,
+      savedToTable,
+    };
+  }
+
+  app.post('/api/admin/storage/backup', requireAuth, async (req: AuthedRequest, res: Response) => {
+    if (!req.user!.isAdmin) {
+      res.status(403).json({ error: 'Super Admin access required.' });
+      return;
+    }
+    const rawType = String((req.body as { type?: unknown })?.type || 'manual');
+    const bType =
+      rawType === 'daily' || rawType === 'weekly' || rawType === 'monthly' ? rawType : 'manual';
+    try {
+      const backup = await createSupabaseSnapshotBackup(bType, req.user!.displayName);
+      res.status(201).json({ ok: true, backup });
+    } catch (err) {
+      res.status(500).json({ error: err instanceof Error ? err.message : 'Backup creation failed.' });
+    }
+  });
+
+  app.post('/api/admin/storage/backups/:backupId/restore', requireAuth, async (req: AuthedRequest, res: Response) => {
+    if (!req.user!.isAdmin) {
+      res.status(403).json({ error: 'Super Admin access required.' });
+      return;
+    }
+    const backupId = String(req.params.backupId || '');
+    if (!/^[a-zA-Z0-9_\-]{6,64}$/.test(backupId)) {
+      res.status(400).json({ error: 'Invalid backup ID.' });
+      return;
+    }
+    try {
+      let snapshotPayload: { collections?: Record<string, Record<string, Record<string, unknown>>> } | null = null;
+      const fromSb = isSupabaseConfigured() ? await supabaseFetchBackupById(backupId) : null;
+      if (fromSb?.snapshot_json && typeof fromSb.snapshot_json === 'object') {
+        snapshotPayload = fromSb.snapshot_json as { collections?: Record<string, Record<string, Record<string, unknown>>> };
+      } else {
+        const localFile = path.resolve(BACKUPS_DIR, `${backupId}.json`);
+        if (isSafeResolvedPath(localFile, BACKUPS_DIR) && fs.existsSync(localFile)) {
+          snapshotPayload = JSON.parse(fs.readFileSync(localFile, 'utf8'));
+        }
+      }
+      if (!snapshotPayload?.collections) {
+        res.status(404).json({ error: 'Backup snapshot not found.' });
+        return;
+      }
+      // Always take a safety backup of current data before restoring
+      const safetyBackup = await createSupabaseSnapshotBackup('pre_restore', req.user!.displayName);
+      const { restoredCount } = await restoreStoreSnapshot(snapshotPayload.collections);
+      broadcastDbChange(['*']);
+      res.json({ ok: true, restoredCount, safetyBackupId: safetyBackup.id });
+    } catch (err) {
+      res.status(500).json({ error: err instanceof Error ? err.message : 'Restore failed.' });
+    }
+  });
+
+  app.get('/api/media/:fileId', async (req: Request, res: Response) => {
     const fileId = String(req.params.fileId || '');
     if (!/^[a-f0-9]{16,40}$/.test(fileId)) {
       res.status(400).json({ error: 'Invalid file ID.' });
       return;
     }
+
+    // 1. Primary: Serve image/video/voice/doc directly from Turso Cloud DB
+    if (isTursoConfigured()) {
+      try {
+        const meta = await getMediaMetaFromTurso(fileId);
+        if (meta) {
+          const sess = verifySessionHeader(req.headers.authorization);
+          if (!meta.isPublic) {
+            if (!sess) {
+              res.status(403).json({ error: 'This file is private. Sign in to view.' });
+              return;
+            }
+            if (meta.context === 'personal_chat' && meta.conversationId && !sess.isAdmin) {
+              const conv = getDocData(`conversations/${meta.conversationId}`);
+              const pids = Array.isArray(conv?.participantIds) ? conv!.participantIds : [];
+              if (!pids.includes(sess.uid)) {
+                res.status(403).json({ error: 'Not authorized to access this private attachment.' });
+                return;
+              }
+            }
+          }
+          const loaded = await getMediaBufferFromTurso(fileId);
+          if (loaded) {
+            const total = loaded.buffer.length;
+            const range = req.headers.range;
+            res.setHeader('Content-Type', loaded.meta.mimeType || 'application/octet-stream');
+            res.setHeader('Accept-Ranges', 'bytes');
+            res.setHeader('ETag', `"${loaded.meta.sha256 || fileId}"`);
+            res.setHeader('Content-Disposition', `inline; filename="${sanitizeFileName(loaded.meta.originalName || fileId)}"`);
+            res.setHeader('Cache-Control', loaded.meta.isPublic ? 'public, max-age=86400' : 'private, max-age=600');
+            if (range && /^bytes=\d*-\d*$/.test(range)) {
+              const [sStr, eStr] = range.replace('bytes=', '').split('-');
+              const start = sStr ? parseInt(sStr, 10) : 0;
+              const end = eStr ? Math.min(parseInt(eStr, 10), total - 1) : total - 1;
+              if (start >= 0 && start <= end && end < total) {
+                res.status(206);
+                res.setHeader('Content-Range', `bytes ${start}-${end}/${total}`);
+                res.setHeader('Content-Length', String(end - start + 1));
+                res.send(loaded.buffer.subarray(start, end + 1));
+                return;
+              }
+            }
+            res.setHeader('Content-Length', String(total));
+            res.send(loaded.buffer);
+            return;
+          }
+        }
+      } catch (err) {
+        console.error('Turso media read error:', err instanceof Error ? err.message : String(err));
+      }
+    }
+
+    // 2. Fallback: Legacy local disk files
     const index = readUploadIndex();
     const rec = index[fileId];
     if (!rec) {
@@ -1105,25 +1501,58 @@ async function startServer() {
     res.sendFile(fp);
   });
 
-  app.patch('/api/media/:fileId/visibility', requireAuth, (req: AuthedRequest, res: Response) => {
+  app.patch('/api/media/:fileId/visibility', requireAuth, async (req: AuthedRequest, res: Response) => {
     const fileId = String(req.params.fileId || '');
+    const isPublic = Boolean((req.body as { isPublic?: unknown })?.isPublic);
+    if (isTursoConfigured() && /^[a-f0-9]{16,40}$/.test(fileId)) {
+      const meta = await getMediaMetaFromTurso(fileId);
+      if (meta) {
+        if (!req.user!.isAdmin && meta.uploaderId !== req.user!.uid) {
+          res.status(403).json({ error: 'Not authorized to change file visibility.' });
+          return;
+        }
+        await updateMediaVisibilityInTurso(fileId, isPublic);
+        supabasePatchMediaFile(fileId, { is_public: isPublic, updated_at: new Date().toISOString() }).catch(() => {});
+        try {
+          updateDocData(`mediaFiles/${fileId}`, { isPublic, updatedAt: new Date().toISOString() });
+        } catch {
+          // doc mirror optional
+        }
+        res.json({ ok: true, fileId, isPublic });
+        return;
+      }
+    }
     const index = readUploadIndex();
     const rec = index[fileId];
     if (!rec) {
-      res.json({ ok: true, fileId, isPublic: Boolean((req.body as { isPublic?: unknown })?.isPublic) });
+      res.json({ ok: true, fileId, isPublic });
       return;
     }
     if (!req.user!.isAdmin && rec.uploaderId !== req.user!.uid) {
       res.status(403).json({ error: 'Not authorized to change file visibility.' });
       return;
     }
-    rec.isPublic = Boolean((req.body as { isPublic?: unknown })?.isPublic);
+    rec.isPublic = isPublic;
     writeUploadIndex(index);
     res.json({ ok: true, fileId, isPublic: rec.isPublic });
   });
 
   app.delete('/api/media/:fileId', requireAuth, async (req: AuthedRequest, res: Response) => {
     const fileId = String(req.params.fileId || '');
+    if (isTursoConfigured() && /^[a-f0-9]{16,40}$/.test(fileId)) {
+      const meta = await getMediaMetaFromTurso(fileId);
+      if (meta) {
+        if (!req.user!.isAdmin && meta.uploaderId !== req.user!.uid) {
+          res.status(403).json({ error: 'Not authorized to delete this file.' });
+          return;
+        }
+        await deleteMediaFromTurso(fileId);
+        supabaseDeleteMediaFile(fileId).catch(() => {});
+        deleteDocData(`mediaFiles/${fileId}`);
+        res.json({ ok: true, provider: 'turso' });
+        return;
+      }
+    }
     const index = readUploadIndex();
     const rec = index[fileId];
     if (!rec) {
@@ -1148,15 +1577,24 @@ async function startServer() {
     res.json({ ok: true });
   });
 
-  app.get('/api/storage/stats', requireAuth, (req: AuthedRequest, res: Response) => {
+  app.get('/api/storage/stats', requireAuth, async (req: AuthedRequest, res: Response) => {
     if (!req.user!.isAdmin) {
       res.status(403).json({ error: 'Admin access required.' });
       return;
     }
+    const tursoStats = await getTursoMediaStats();
     const index = readUploadIndex();
     const values = Object.values(index);
-    const totalBytes = values.reduce((sum, r) => sum + (r.sizeBytes || 0), 0);
-    res.json({ totalBytes, fileCount: values.length });
+    const localBytes = values.reduce((sum, r) => sum + (r.sizeBytes || 0), 0);
+    res.json({
+      totalBytes: tursoStats.totalBytes + localBytes,
+      fileCount: tursoStats.fileCount + values.length,
+      turso: {
+        ready: tursoStats.ready,
+        fileCount: tursoStats.fileCount,
+        totalBytes: tursoStats.totalBytes,
+      },
+    });
   });
 
   const zipSchema = z.object({
@@ -1202,13 +1640,27 @@ async function startServer() {
         continue;
       }
       const idMatch = item.fileId || item.url.match(/^\/api\/media\/([a-f0-9]{16,40})/)?.[1];
-      if (idMatch && index[idMatch]) {
-        const rec = index[idMatch];
-        if (!rec.isPublic && !user) continue;
-        const fp = path.resolve(UPLOADS_DIR, rec.storedName);
-        if (isSafeResolvedPath(fp, UPLOADS_DIR) && fs.existsSync(fp)) {
-          zip.file(safeName.includes('.') ? safeName : rec.originalName, fs.readFileSync(fp));
-          addedCount += 1;
+      if (idMatch) {
+        if (isTursoConfigured() && /^[a-f0-9]{16,40}$/.test(idMatch)) {
+          try {
+            const loaded = await getMediaBufferFromTurso(idMatch);
+            if (loaded && (loaded.meta.isPublic || user)) {
+              zip.file(safeName.includes('.') ? safeName : loaded.meta.originalName, loaded.buffer);
+              addedCount += 1;
+              continue;
+            }
+          } catch {
+            // Fall through to local index
+          }
+        }
+        if (index[idMatch]) {
+          const rec = index[idMatch];
+          if (!rec.isPublic && !user) continue;
+          const fp = path.resolve(UPLOADS_DIR, rec.storedName);
+          if (isSafeResolvedPath(fp, UPLOADS_DIR) && fs.existsSync(fp)) {
+            zip.file(safeName.includes('.') ? safeName : rec.originalName, fs.readFileSync(fp));
+            addedCount += 1;
+          }
         }
       }
     }
@@ -1353,12 +1805,21 @@ async function startServer() {
         } else {
           const idMatch = u.match(/^\/api\/media\/([a-f0-9]{16,40})/)?.[1];
           if (idMatch) {
-            const rec = readUploadIndex()[idMatch];
-            if (rec) {
-              const fp = path.resolve(UPLOADS_DIR, rec.storedName);
-              if (isSafeResolvedPath(fp, UPLOADS_DIR) && fs.existsSync(fp)) {
-                imgBase64 = fs.readFileSync(fp).toString('base64');
-                mimeType = rec.mimeType || 'image/jpeg';
+            if (isTursoConfigured()) {
+              const loaded = await getMediaBufferFromTurso(idMatch).catch(() => null);
+              if (loaded) {
+                imgBase64 = loaded.buffer.toString('base64');
+                mimeType = loaded.meta.mimeType || 'image/jpeg';
+              }
+            }
+            if (!imgBase64) {
+              const rec = readUploadIndex()[idMatch];
+              if (rec) {
+                const fp = path.resolve(UPLOADS_DIR, rec.storedName);
+                if (isSafeResolvedPath(fp, UPLOADS_DIR) && fs.existsSync(fp)) {
+                  imgBase64 = fs.readFileSync(fp).toString('base64');
+                  mimeType = rec.mimeType || 'image/jpeg';
+                }
               }
             }
           }
