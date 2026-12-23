@@ -1,7 +1,6 @@
 import React, { useEffect, useState, useMemo } from 'react';
 import {
   MapPin,
-  Calendar,
   Clock,
   CheckCircle2,
   Circle,
@@ -244,10 +243,6 @@ export function TourDetailsView({ isGuestMode = false }: TourDetailsViewProps) {
             <h1 className="font-display text-lg font-bold tracking-tight leading-tight truncate">
               {tour?.title || 'Wayanad Friends Trip'}
             </h1>
-            <p className="text-[10px] text-slate-200 flex items-center gap-1 font-mono tabular-nums">
-              <Calendar className="w-3 h-3" />
-              {tour?.startDate || '2026-12-22'} → {tour?.endDate || '2026-12-23'}
-            </p>
           </div>
         </div>
       </div>

@@ -218,7 +218,6 @@ export function DashboardView({
     return () => window.clearInterval(timer);
   }, [autoPlay, manageSlidesOpen, spotlightSlides.length]);
 
-  const currentSlide = spotlightSlides[slideIdx] || spotlightSlides[0];
 
   const handleTogglePinToHome = async (m: MediaItem) => {
     if (!isAdmin) return;
@@ -376,9 +375,6 @@ export function DashboardView({
             <h1 className="font-display font-extrabold text-lg text-white leading-tight truncate">
               {tour?.title || 'Wayanad Friends Trip'}
             </h1>
-            <p className="text-[10px] text-slate-200/85 font-mono">
-              {tour?.startDate || '22 Dec'} → {tour?.endDate || '23 Dec'}
-            </p>
           </div>
         </div>
       </div>
@@ -444,8 +440,7 @@ export function DashboardView({
 
           <div className="absolute bottom-2 left-2.5 right-2.5 z-20 flex items-end justify-between gap-2">
             <div className="min-w-0 text-white">
-              <p className="text-xs font-bold truncate leading-tight">{currentSlide?.title}</p>
-              <div className="flex items-center gap-1 mt-1">
+              <div className="flex items-center gap-1">
                 {spotlightSlides.slice(0, 10).map((s, idx) => (
                   <button
                     key={s.id}
@@ -747,7 +742,6 @@ export function DashboardView({
                           }`}
                         >
                           <SafeMediaImage src={m.url} alt={m.title || 'Photo'} className="w-full h-full object-cover" />
-                          <div className="absolute inset-0 bg-gradient-to-t from-slate-950/70 via-transparent to-transparent" />
                           <span
                             className={`absolute top-2 right-2 w-6 h-6 rounded-full flex items-center justify-center ${
                               isPinned ? 'bg-emerald-500 text-white' : 'bg-slate-900/60 text-white/80'
@@ -755,9 +749,6 @@ export function DashboardView({
                           >
                             {isBusy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : isPinned ? <Check className="w-3.5 h-3.5" /> : <Star className="w-3 h-3" />}
                           </span>
-                          <p className="absolute bottom-1.5 left-2 right-2 text-[11px] font-medium text-white truncate">
-                            {m.title || 'Photo'}
-                          </p>
                         </button>
                       );
                     })}
