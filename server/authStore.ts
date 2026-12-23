@@ -8,6 +8,7 @@ import {
   getSupabaseConfigStatus,
   supabaseCheckTables,
   supabaseFetchUsers,
+  supabaseFetchUserByUsername,
   supabaseEnsureUserRow,
   supabaseUpsertUsersBatch,
   supabaseDeleteUser,
@@ -253,6 +254,57 @@ export function findCredentialByUsername(username: string): CredentialRecord | n
     if (rec.username.toLowerCase() === norm) return rec;
   }
   return null;
+}
+
+export async function findCredentialLive(username: string): Promise<{
+  cred: CredentialRecord | null;
+  source: 'supabase' | 'cache';
+}> {
+  const norm = normalizeUsername(username);
+  if (!norm) return { cred: null, source: 'cache' };
+  if (isSupabaseConfigured() && supabaseReady) {
+    try {
+      const row = await supabaseFetchUserByUsername(norm);
+      if (row) {
+        const rec: CredentialRecord = {
+          uid: row.uid,
+          username: row.username.toLowerCase(),
+          displayName: row.display_name,
+          role: row.role || 'member',
+          status: row.status || 'active',
+          passwordSalt: row.password_salt,
+          passwordHash: row.password_hash,
+          createdAt: row.created_at,
+          updatedAt: row.updated_at,
+        };
+        if (!credentialsCache) readCredentials();
+        if (credentialsCache) {
+          credentialsCache[rec.uid] = rec;
+        }
+        // Ensure a matching user profile exists in memory/store so login payload is never null
+        if (!getDocData(`users/${rec.uid}`)) {
+          setDocData(`users/${rec.uid}`, {
+            uid: rec.uid,
+            username: rec.username,
+            displayName: rec.displayName,
+            role: rec.role,
+            status: rec.status,
+            bio: row.bio || (rec.role === 'super_admin' ? 'TourMate Admin' : 'TourMate Crew Member'),
+            photoURL: row.photo_url || '',
+            locationSharingEnabled: false,
+            faceConsent: false,
+            joinedAt: rec.createdAt,
+            updatedAt: rec.updatedAt,
+          });
+        }
+        return { cred: rec, source: 'supabase' };
+      }
+      return { cred: findCredentialByUsername(norm), source: 'supabase' };
+    } catch (err) {
+      console.error('Supabase live login lookup error:', err instanceof Error ? err.message : String(err));
+    }
+  }
+  return { cred: findCredentialByUsername(norm), source: 'cache' };
 }
 
 export function isEnvAdminPasswordSet(): boolean {

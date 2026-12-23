@@ -28,7 +28,7 @@ async function request<T>(method: string, url: string, body?: unknown): Promise<
   });
   const data = (await resp.json().catch(() => ({}))) as Record<string, unknown>;
   if (!resp.ok) {
-    throw new Error(String(data.error || `Request failed (HTTP ${resp.status}).`));
+    throw new Error(String(data.error || `Request failed (HTTP ${resp.status}) on ${url}.`));
   }
   return data as T;
 }

@@ -84,7 +84,9 @@
     "dm_super-admin-_usr_3e2e5cc3": {
       "mutedBy": [],
       "createdAt": "2026-12-22T10:05:03.228Z",
-      "archivedBy": [],
+      "archivedBy": [
+        "super-admin-dilshad"
+      ],
       "lastSenderId": "super-admin-dilshad",
       "lastMessageAt": "2026-12-22T10:05:06.861Z",
       "participantIds": [
@@ -92,6 +94,23 @@
         "usr_3e2e5cc3ee34646025d8"
       ],
       "lastMessageText": "hello"
+    },
+    "dm_super-admin-_usr_e4acbc2d": {
+      "mutedBy": [],
+      "createdAt": "2026-12-23T06:40:19.283Z",
+      "archivedBy": [],
+      "lastSenderId": "usr_e4acbc2d3481a2771255",
+      "unreadCounts": {
+        "super-admin-dilshad": 0,
+        "usr_e4acbc2d3481a2771255": 0
+      },
+      "lastMessageAt": "2026-12-23T06:41:27.251Z",
+      "lastSenderName": "Sadan",
+      "participantIds": [
+        "super-admin-dilshad",
+        "usr_e4acbc2d3481a2771255"
+      ],
+      "lastMessageText": "ye keya likha hai"
     }
   },
   "conversations/dm_super-admin-_usr_3e2e5cc3/messages": {
@@ -108,6 +127,163 @@
       "senderPhoto": "https://ik.imagekit.io/zs262b9jb/tourmate/image_1779798056155_dt_riCAzy.jpg"
     }
   },
+  "conversations/dm_super-admin-_usr_e4acbc2d/messages": {
+    "5f72e0f06630b80fc2e4": {
+      "text": "keya hua re bhai",
+      "readBy": [
+        "usr_e4acbc2d3481a2771255",
+        "super-admin-dilshad"
+      ],
+      "deleted": false,
+      "senderId": "usr_e4acbc2d3481a2771255",
+      "createdAt": "2026-12-23T06:41:21.987Z",
+      "mediaType": "none",
+      "reactions": {},
+      "replyToId": "",
+      "senderName": "Sadan",
+      "deliveredTo": [
+        "usr_e4acbc2d3481a2771255",
+        "super-admin-dilshad"
+      ],
+      "replyToText": "",
+      "senderPhoto": ""
+    },
+    "b1ab71bfea385ddda813": {
+      "text": "hello",
+      "readBy": [
+        "super-admin-dilshad",
+        "usr_e4acbc2d3481a2771255"
+      ],
+      "deleted": false,
+      "senderId": "super-admin-dilshad",
+      "createdAt": "2026-12-23T06:40:22.491Z",
+      "mediaType": "none",
+      "reactions": {},
+      "replyToId": "",
+      "senderName": "Dilshad Ansari",
+      "deliveredTo": [
+        "super-admin-dilshad",
+        "usr_e4acbc2d3481a2771255"
+      ],
+      "replyToText": "",
+      "senderPhoto": "https://ik.imagekit.io/zs262b9jb/tourmate/image_1779798056155_dt_riCAzy.jpg"
+    },
+    "c72cf659bd3cc67d0b63": {
+      "text": "ye keya likha hai",
+      "readBy": [
+        "usr_e4acbc2d3481a2771255",
+        "super-admin-dilshad"
+      ],
+      "deleted": false,
+      "senderId": "usr_e4acbc2d3481a2771255",
+      "createdAt": "2026-12-23T06:41:27.251Z",
+      "mediaType": "none",
+      "reactions": {},
+      "replyToId": "",
+      "senderName": "Sadan",
+      "deliveredTo": [
+        "usr_e4acbc2d3481a2771255",
+        "super-admin-dilshad"
+      ],
+      "replyToText": "",
+      "senderPhoto": ""
+    },
+    "edf0ca1617cf4fa820e5": {
+      "text": "jsfgagsfggfggsdfdjsdfgsdgfasfsgdfgsgdfgasdfsadgfgsdfagsdfsgdfsagdfasgdfasdfgsdhbhcvsdf hfgfg ifugwefw oeowqf qf",
+      "readBy": [
+        "super-admin-dilshad",
+        "usr_e4acbc2d3481a2771255"
+      ],
+      "deleted": false,
+      "senderId": "super-admin-dilshad",
+      "createdAt": "2026-12-23T06:40:35.491Z",
+      "mediaType": "none",
+      "reactions": {},
+      "replyToId": "",
+      "senderName": "Dilshad Ansari",
+      "deliveredTo": [
+        "super-admin-dilshad",
+        "usr_e4acbc2d3481a2771255"
+      ],
+      "replyToText": "",
+      "senderPhoto": "https://ik.imagekit.io/zs262b9jb/tourmate/image_1779798056155_dt_riCAzy.jpg"
+    }
+  },
+  "driveBackups": {
+    "06c62ccfc1683586cc73": {
+      "id": "06c62ccfc1683586cc73",
+      "type": "daily",
+      "status": "local_only",
+      "fileName": "EL_RECORRIDO_backup_daily_2026-12-23T11-03-25-856Z.json",
+      "createdAt": "2026-12-23T11:03:25.858Z",
+      "createdBy": "scheduler",
+      "sizeBytes": 43212,
+      "recordCount": 78,
+      "localBackupName": "EL_RECORRIDO_backup_daily_2026-12-23T11-03-25-856Z.json",
+      "mediaManifestCount": 0
+    },
+    "641f6ff632ecb0462072": {
+      "id": "641f6ff632ecb0462072",
+      "type": "weekly",
+      "status": "local_only",
+      "fileName": "EL_RECORRIDO_backup_weekly_2026-12-23T11-03-25-878Z.json",
+      "createdAt": "2026-12-23T11:03:25.878Z",
+      "createdBy": "scheduler",
+      "sizeBytes": 43361,
+      "recordCount": 79,
+      "localBackupName": "EL_RECORRIDO_backup_weekly_2026-12-23T11-03-25-878Z.json",
+      "mediaManifestCount": 0
+    },
+    "9be0584744e86b8379d9": {
+      "id": "9be0584744e86b8379d9",
+      "type": "monthly",
+      "status": "local_only",
+      "fileName": "EL_RECORRIDO_backup_monthly_2026-12-23T11-03-25-888Z.json",
+      "createdAt": "2026-12-23T11:03:25.888Z",
+      "createdBy": "scheduler",
+      "sizeBytes": 43362,
+      "recordCount": 79,
+      "localBackupName": "EL_RECORRIDO_backup_monthly_2026-12-23T11-03-25-888Z.json",
+      "mediaManifestCount": 0
+    }
+  },
+  "driveConfig": {
+    "scheduler": {
+      "updatedAt": "2026-12-23T11:03:25.896Z",
+      "lastDailyMs": 1798023805855,
+      "lastWeeklyMs": 1798023805855,
+      "lastMonthlyMs": 1798023805855
+    },
+    "stats": {
+      "lastBackupAt": "2026-12-23T11:03:25.878Z"
+    }
+  },
+  "driveLogs": {
+    "1d6c41b1d37d01ca4db3": {
+      "id": "1d6c41b1d37d01ca4db3",
+      "actor": "scheduler",
+      "action": "backup_weekly",
+      "detail": "Backup EL_RECORRIDO_backup_weekly_2026-12-23T11-03-25-878Z.json (79 records) — Saved locally (Drive offline)",
+      "status": "info",
+      "createdAt": "2026-12-23T11:03:25.881Z"
+    },
+    "2b0a9590d94cfcc4073c": {
+      "id": "2b0a9590d94cfcc4073c",
+      "actor": "scheduler",
+      "action": "backup_monthly",
+      "detail": "Backup EL_RECORRIDO_backup_monthly_2026-12-23T11-03-25-888Z.json (79 records) — Saved locally (Drive offline)",
+      "status": "info",
+      "createdAt": "2026-12-23T11:03:25.890Z"
+    },
+    "fc89f427c69641302dd0": {
+      "id": "fc89f427c69641302dd0",
+      "actor": "scheduler",
+      "action": "backup_daily",
+      "detail": "Backup EL_RECORRIDO_backup_daily_2026-12-23T11-03-25-856Z.json (78 records) — Saved locally (Drive offline)",
+      "status": "info",
+      "createdAt": "2026-12-23T11:03:25.865Z"
+    }
+  },
   "groups": {
     "wayanad-main-group": {
       "name": "Afnan Friends",
@@ -116,10 +292,31 @@
       "createdBy": "super-admin-dilshad",
       "description": "Official crew group chat for updates, polls & photos.",
       "isMainGroup": true,
-      "memberCount": 1,
-      "lastMessageAt": "2026-12-22T07:06:17.443Z",
+      "memberCount": 17,
+      "lastSenderId": "super-admin-dilshad",
+      "unreadCounts": {
+        "super-admin-dilshad": 0,
+        "usr_07d9aae7ea7e82b51831": 1,
+        "usr_2cfe8231abbc29833f7d": 1,
+        "usr_3a1350589e4b55950f04": 1,
+        "usr_4492326d0dd17df09509": 1,
+        "usr_4a587379bb05cf0bd0ce": 1,
+        "usr_52cad02e0877e5174496": 1,
+        "usr_5bb5e13796835505fed6": 1,
+        "usr_b6aa4c833683adc15f03": 1,
+        "usr_c55bc032daf93d8532ff": 1,
+        "usr_c9555145535ba3944067": 1,
+        "usr_db469e2d9d28ef0a11c9": 1,
+        "usr_db78ad355ac58579f72a": 1,
+        "usr_e01f310b2c36ec53bf46": 1,
+        "usr_e4acbc2d3481a2771255": 0,
+        "usr_f00e6f1e62db41abbd7e": 1,
+        "usr_fcb9f1b90c3df6181e34": 1
+      },
+      "lastMessageAt": "2026-12-23T06:42:18.043Z",
       "pinnedMessage": "Welcome to our Wayanad Trip!",
-      "lastMessageText": "Shared 1 file(s)"
+      "lastSenderName": "Dilshad Ansari",
+      "lastMessageText": "hello"
     }
   },
   "groups/wayanad-main-group/members": {
@@ -246,6 +443,9 @@
   "groups/wayanad-main-group/messages": {
     "2b4eec76380ea303ab55": {
       "text": "image 1779798056155",
+      "readBy": [
+        "usr_e4acbc2d3481a2771255"
+      ],
       "deleted": false,
       "mediaUrl": "https://ik.imagekit.io/zs262b9jb/tourmate/image_1779798056155_0QW3X19VW.jpg",
       "senderId": "super-admin-dilshad",
@@ -268,12 +468,38 @@
           "galleryMediaId": "aaaca7be14dadb049377"
         }
       ],
+      "deliveredTo": [
+        "usr_e4acbc2d3481a2771255"
+      ],
       "replyToText": "",
       "senderPhoto": "https://ik.imagekit.io/zs262b9jb/tourmate/image_1779798056155_dt_riCAzy.jpg",
       "galleryMediaId": "aaaca7be14dadb049377"
     },
+    "3699ba6adb6ee92cec80": {
+      "text": "hello",
+      "readBy": [
+        "super-admin-dilshad",
+        "usr_e4acbc2d3481a2771255"
+      ],
+      "deleted": false,
+      "senderId": "super-admin-dilshad",
+      "createdAt": "2026-12-23T06:42:18.043Z",
+      "mediaType": "none",
+      "reactions": {},
+      "replyToId": "",
+      "senderName": "Dilshad Ansari",
+      "deliveredTo": [
+        "super-admin-dilshad",
+        "usr_e4acbc2d3481a2771255"
+      ],
+      "replyToText": "",
+      "senderPhoto": "https://ik.imagekit.io/zs262b9jb/tourmate/image_1779798056155_dt_riCAzy.jpg"
+    },
     "9626965f73929fa9f232": {
       "text": "hello",
+      "readBy": [
+        "usr_e4acbc2d3481a2771255"
+      ],
       "deleted": false,
       "senderId": "super-admin-dilshad",
       "createdAt": "2026-12-22T07:05:42.637Z",
@@ -281,6 +507,9 @@
       "reactions": {},
       "replyToId": "",
       "senderName": "Dilshad Ansari",
+      "deliveredTo": [
+        "usr_e4acbc2d3481a2771255"
+      ],
       "replyToText": "",
       "senderPhoto": "https://ik.imagekit.io/zs262b9jb/tourmate/image_1779798056155_dt_riCAzy.jpg"
     }
@@ -298,6 +527,30 @@
       "display_name": "Super Admin",
       "logged_in_at": "2026-12-23T05:25:34.296Z"
     },
+    "37b65022b193ce20bbd9": {
+      "id": "37b65022b193ce20bbd9",
+      "uid": null,
+      "role": "unknown",
+      "reason": "User not found",
+      "status": "failed",
+      "username": "wrong",
+      "ip_address": "127.0.0.1",
+      "user_agent": "curl/7.88.1",
+      "display_name": "wrong",
+      "logged_in_at": "2026-12-23T23:22:10.577Z"
+    },
+    "403ea8edcae1b5a40d91": {
+      "id": "403ea8edcae1b5a40d91",
+      "uid": "super-admin-dilshad",
+      "role": "super_admin",
+      "reason": "",
+      "status": "success",
+      "username": "dilshad1345",
+      "ip_address": "169.254.169.126",
+      "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36",
+      "display_name": "Dilshad Ansari",
+      "logged_in_at": "2026-12-23T06:39:23.712Z"
+    },
     "45a296e0271cd0183b8e": {
       "id": "45a296e0271cd0183b8e",
       "uid": "super-admin-dilshad",
@@ -309,6 +562,30 @@
       "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36",
       "display_name": "Dilshad Ansari",
       "logged_in_at": "2026-12-23T05:12:34.191Z"
+    },
+    "760e461b44fe28d2b93a": {
+      "id": "760e461b44fe28d2b93a",
+      "uid": "usr_3a1350589e4b55950f04",
+      "role": "member",
+      "reason": "",
+      "status": "success",
+      "username": "ulfat",
+      "ip_address": "127.0.0.1",
+      "user_agent": "node",
+      "display_name": "Ulfat",
+      "logged_in_at": "2026-12-23T05:44:53.286Z"
+    },
+    "9c31a55db22e027a1a13": {
+      "id": "9c31a55db22e027a1a13",
+      "uid": "usr_e4acbc2d3481a2771255",
+      "role": "member",
+      "reason": "",
+      "status": "success",
+      "username": "sadan",
+      "ip_address": "169.254.169.126",
+      "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36",
+      "display_name": "Sadan",
+      "logged_in_at": "2026-12-23T06:42:45.001Z"
     },
     "a7968b9e1a6f40d8a285": {
       "id": "a7968b9e1a6f40d8a285",
@@ -322,6 +599,42 @@
       "display_name": "Dilshad Ansari",
       "logged_in_at": "2026-12-23T03:29:51.571Z"
     },
+    "a919823fe49f64ae0f9c": {
+      "id": "a919823fe49f64ae0f9c",
+      "uid": "usr_f00e6f1e62db41abbd7e",
+      "role": "member",
+      "reason": "",
+      "status": "success",
+      "username": "sadik",
+      "ip_address": "127.0.0.1",
+      "user_agent": "node",
+      "display_name": "Swadique",
+      "logged_in_at": "2026-12-23T05:44:53.178Z"
+    },
+    "abd5c642731c836cb901": {
+      "id": "abd5c642731c836cb901",
+      "uid": "super-admin-dilshad",
+      "role": "super_admin",
+      "reason": "",
+      "status": "success",
+      "username": "dilshad1345",
+      "ip_address": "169.254.169.126",
+      "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36",
+      "display_name": "Dilshad Ansari",
+      "logged_in_at": "2026-12-23T06:42:00.414Z"
+    },
+    "b8b418f48d075d40982c": {
+      "id": "b8b418f48d075d40982c",
+      "uid": "usr_e4acbc2d3481a2771255",
+      "role": "member",
+      "reason": "",
+      "status": "success",
+      "username": "sadan",
+      "ip_address": "169.254.169.126",
+      "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36",
+      "display_name": "Sadan",
+      "logged_in_at": "2026-12-23T06:41:05.048Z"
+    },
     "f1a5b70e0a404d190941": {
       "id": "f1a5b70e0a404d190941",
       "uid": "super-admin-dilshad",
@@ -334,29 +647,17 @@
       "display_name": "Dilshad Ansari",
       "logged_in_at": "2026-12-23T05:25:40.330Z"
     },
-    "a919823fe49f64ae0f9c": {
-      "id": "a919823fe49f64ae0f9c",
-      "uid": "usr_f00e6f1e62db41abbd7e",
-      "username": "sadik",
-      "display_name": "Swadique",
-      "role": "member",
-      "status": "success",
-      "reason": "",
+    "861046c558cdcfebd382": {
+      "id": "861046c558cdcfebd382",
+      "uid": null,
+      "username": "nouser",
+      "display_name": "nouser",
+      "role": "unknown",
+      "status": "failed",
+      "reason": "User not found",
       "ip_address": "127.0.0.1",
-      "user_agent": "node",
-      "logged_in_at": "2026-12-23T05:44:53.178Z"
-    },
-    "760e461b44fe28d2b93a": {
-      "id": "760e461b44fe28d2b93a",
-      "uid": "usr_3a1350589e4b55950f04",
-      "username": "ulfat",
-      "display_name": "Ulfat",
-      "role": "member",
-      "status": "success",
-      "reason": "",
-      "ip_address": "127.0.0.1",
-      "user_agent": "node",
-      "logged_in_at": "2026-12-23T05:44:53.286Z"
+      "user_agent": "curl/7.88.1",
+      "logged_in_at": "2026-12-23T23:23:53.137Z"
     }
   },
   "media": {

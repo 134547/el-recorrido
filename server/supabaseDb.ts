@@ -222,6 +222,24 @@ export async function supabaseFetchUsers(): Promise<SupabaseUserRow[]> {
   return (await res.json()) as SupabaseUserRow[];
 }
 
+export async function supabaseFetchUserByUsername(username: string): Promise<SupabaseUserRow | null> {
+  if (!isSupabaseConfigured()) return null;
+  const norm = username.trim().toLowerCase();
+  if (!norm) return null;
+  const res = await sbFetch(
+    `/rest/v1/app_users?username=eq.${encodeURIComponent(norm)}&select=*&limit=1`,
+    {
+      method: 'GET',
+      headers: getHeaders(),
+    },
+  );
+  if (!res.ok) {
+    throw new Error(`Supabase fetch user failed (${res.status}): ${redactSecret(await res.text())}`);
+  }
+  const rows = (await res.json()) as SupabaseUserRow[];
+  return rows[0] || null;
+}
+
 export async function supabaseUpsertUser(user: SupabaseUserRow): Promise<void> {
   if (!isSupabaseConfigured()) return;
   const res = await sbFetch('/rest/v1/app_users?on_conflict=uid', {

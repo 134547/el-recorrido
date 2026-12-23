@@ -25,6 +25,7 @@ import {
   readCredentials,
   writeCredentials,
   findCredentialByUsername,
+  findCredentialLive,
   createSession,
   verifySessionHeader,
   revokeSessionHeader,
@@ -392,13 +393,19 @@ async function startServer() {
 
   // Health check
   app.get('/api/health', async (_req: Request, res: Response) => {
-    const tursoMedia = isTursoConfigured() ? await ensureTursoMediaSchema() : { ready: false, tables: [] as string[] };
+    const [tursoMedia, sbStorage] = await Promise.all([
+      isTursoConfigured() ? ensureTursoMediaSchema() : Promise.resolve({ ready: false, tables: [] as string[] }),
+      isSupabaseConfigured()
+        ? supabaseCheckStorageTables()
+        : Promise.resolve({ mediaFilesTable: false, appBackupsTable: false }),
+    ]);
     res.json({
       ok: true,
       service: 'tourmate-api',
-      auth: 'username-password-admin-only',
+      auth: 'supabase-app-users',
       database: getDatabaseStatus(),
       supabase: getSupabaseConfigStatus(),
+      supabaseStorageTables: sbStorage,
       tursoMedia: { ready: tursoMedia.ready, tables: tursoMedia.tables },
       storage: getImageKitConfigStatus(),
       timestamp: new Date().toISOString(),
@@ -467,7 +474,7 @@ async function startServer() {
     password: z.string().min(1).max(128),
   });
 
-  app.post('/api/auth/login', (req: Request, res: Response) => {
+  app.post('/api/auth/login', async (req: Request, res: Response) => {
     const ipKey = req.ip || 'local';
     if (!checkRateLimit(`login:${ipKey}`)) {
       res.status(429).json({ error: 'Too many login attempts. Please try again in a few minutes.' });
@@ -494,12 +501,12 @@ async function startServer() {
       const displayName = String(profile?.displayName || 'Dilshad (Super Admin)');
       const token = createSession({ uid: ADMIN_UID, username: ADMIN_USERNAME, displayName, role: 'super_admin' });
       recordLoginAudit(req, { uid: ADMIN_UID, username: ADMIN_USERNAME, displayName, role: 'super_admin', status: 'success' });
-      res.json({ token, ...getUserPayload(ADMIN_UID) });
+      res.json({ token, authSource: 'supabase', ...getUserPayload(ADMIN_UID) });
       return;
     }
 
-    // 2. Check scrypt-hashed credential store (claimed admin + created/registered members)
-    const cred = findCredentialByUsername(normUser);
+    // 2. Verify live against Supabase app_users (falls back to cache if Supabase unreachable)
+    const { cred, source } = await findCredentialLive(normUser);
     if (!cred || !verifyPasswordHash(pass, cred.passwordSalt, cred.passwordHash)) {
       recordLoginAudit(req, {
         uid: cred?.uid || null,
@@ -524,7 +531,7 @@ async function startServer() {
       role: cred.role,
     });
     recordLoginAudit(req, { uid: cred.uid, username: cred.username, displayName: cred.displayName, role: cred.role, status: 'success' });
-    res.json({ token, ...getUserPayload(cred.uid) });
+    res.json({ token, authSource: source, ...getUserPayload(cred.uid) });
   });
 
   const createUserSchema = z.object({
@@ -2088,6 +2095,11 @@ ${roster || 'None enrolled yet.'}`;
         broadcastPresence();
       }
     });
+  });
+
+  // Explicit JSON 404 handler for unknown /api/* routes (never fall through to HTML)
+  app.all('/api/*', (req: Request, res: Response) => {
+    res.status(404).json({ error: `API route not found: ${req.method} ${req.path}` });
   });
 
   if (process.env.NODE_ENV !== 'production') {
