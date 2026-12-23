@@ -50,6 +50,17 @@ import {
   deleteFromImageKit,
   isAllowedImageKitUrl,
 } from './server/imagekit.ts';
+import {
+  isSupabaseConfigured,
+  getSupabaseConfigStatus,
+  supabaseCheckTables,
+  supabaseUpsertUser,
+  supabaseRecordUserLoginSuccess,
+  supabaseDeleteUser,
+  supabaseRecordLoginLog,
+  supabaseFetchLoginLogs,
+  type SupabaseLoginLogRow,
+} from './server/supabaseDb.ts';
 
 const PORT = Number(process.env.PORT) || 3000;
 const WORKSPACE_ROOT = process.cwd();
@@ -289,6 +300,62 @@ async function startServer() {
     broadcastAll({ type: 'presence', onlineUids: Array.from(clients.keys()) });
   }
 
+  // Helper: record login event in Supabase login_logs (when configured) and local loginLogs store
+  function recordLoginAudit(req: Request, entry: {
+    uid?: string | null;
+    username: string;
+    displayName: string;
+    role: string;
+    status: 'success' | 'failed' | 'blocked';
+    reason?: string;
+  }) {
+    const now = new Date().toISOString();
+    const row: SupabaseLoginLogRow = {
+      uid: entry.uid || null,
+      username: entry.username,
+      display_name: entry.displayName,
+      role: entry.role,
+      status: entry.status,
+      reason: entry.reason || '',
+      ip_address: String(req.ip || req.headers['x-forwarded-for'] || '').slice(0, 80),
+      user_agent: String(req.headers['user-agent'] || '').slice(0, 200),
+      logged_in_at: now,
+    };
+    const logId = newDocId();
+    setDocData(`loginLogs/${logId}`, { id: logId, ...row });
+    if (isSupabaseConfigured() && getDatabaseStatus().supabaseReady) {
+      supabaseRecordLoginLog(row).catch((err) => {
+        console.error('Supabase login log sync failed:', err instanceof Error ? err.message : String(err));
+      });
+      if (entry.status === 'success' && entry.uid) {
+        supabaseRecordUserLoginSuccess(entry.uid, now).catch(() => {});
+      }
+    }
+  }
+
+  function syncCredToSupabase(uid: string, phone = '') {
+    if (!isSupabaseConfigured() || !getDatabaseStatus().supabaseReady) return;
+    const cred = readCredentials()[uid];
+    if (!cred) return;
+    const profile = getDocData(`users/${uid}`);
+    supabaseUpsertUser({
+      uid: cred.uid,
+      username: cred.username,
+      display_name: cred.displayName,
+      role: cred.role,
+      status: cred.status,
+      password_salt: cred.passwordSalt,
+      password_hash: cred.passwordHash,
+      phone: String(phone || ''),
+      bio: String(profile?.bio || ''),
+      photo_url: String(profile?.photoURL || ''),
+      created_at: cred.createdAt,
+      updated_at: cred.updatedAt,
+    }).catch((err) => {
+      console.error('Supabase user sync failed:', err instanceof Error ? err.message : String(err));
+    });
+  }
+
   // Health check
   app.get('/api/health', (_req: Request, res: Response) => {
     res.json({
@@ -296,6 +363,7 @@ async function startServer() {
       service: 'tourmate-api',
       auth: 'username-password-admin-only',
       database: getDatabaseStatus(),
+      supabase: getSupabaseConfigStatus(),
       storage: getImageKitConfigStatus(),
       timestamp: new Date().toISOString(),
     });
@@ -351,8 +419,10 @@ async function startServer() {
     writeCredentials(creds);
     ensureSeededDefaults();
     updateDocData(`users/${ADMIN_UID}`, { displayName, username: ADMIN_USERNAME, role: 'super_admin', status: 'active', updatedAt: now });
+    syncCredToSupabase(ADMIN_UID);
 
     const token = createSession({ uid: ADMIN_UID, username: ADMIN_USERNAME, displayName, role: 'super_admin' });
+    recordLoginAudit(req, { uid: ADMIN_UID, username: ADMIN_USERNAME, displayName, role: 'super_admin', status: 'success', reason: 'Admin setup' });
     res.status(201).json({ token, ...getUserPayload(ADMIN_UID) });
   });
 
@@ -379,6 +449,7 @@ async function startServer() {
     if (normUser === ADMIN_USERNAME && isEnvAdminPasswordSet()) {
       const ok = verifyPlainSecretTimingSafe(pass, process.env.ADMIN_PASSWORD!);
       if (!ok) {
+        recordLoginAudit(req, { uid: ADMIN_UID, username: normUser, displayName: 'Super Admin', role: 'super_admin', status: 'failed', reason: 'Wrong password' });
         res.status(401).json({ error: 'Wrong username or password.' });
         return;
       }
@@ -386,6 +457,7 @@ async function startServer() {
       const profile = getDocData(`users/${ADMIN_UID}`);
       const displayName = String(profile?.displayName || 'Dilshad (Super Admin)');
       const token = createSession({ uid: ADMIN_UID, username: ADMIN_USERNAME, displayName, role: 'super_admin' });
+      recordLoginAudit(req, { uid: ADMIN_UID, username: ADMIN_USERNAME, displayName, role: 'super_admin', status: 'success' });
       res.json({ token, ...getUserPayload(ADMIN_UID) });
       return;
     }
@@ -393,10 +465,19 @@ async function startServer() {
     // 2. Check scrypt-hashed credential store (claimed admin + created/registered members)
     const cred = findCredentialByUsername(normUser);
     if (!cred || !verifyPasswordHash(pass, cred.passwordSalt, cred.passwordHash)) {
+      recordLoginAudit(req, {
+        uid: cred?.uid || null,
+        username: normUser,
+        displayName: cred?.displayName || normUser,
+        role: cred?.role || 'unknown',
+        status: 'failed',
+        reason: cred ? 'Wrong password' : 'User not found',
+      });
       res.status(401).json({ error: 'Wrong username or password.' });
       return;
     }
     if (cred.status === 'inactive') {
+      recordLoginAudit(req, { uid: cred.uid, username: cred.username, displayName: cred.displayName, role: cred.role, status: 'blocked', reason: 'Deactivated' });
       res.status(403).json({ error: 'This account has been deactivated by the Super Admin.' });
       return;
     }
@@ -406,6 +487,7 @@ async function startServer() {
       displayName: cred.displayName,
       role: cred.role,
     });
+    recordLoginAudit(req, { uid: cred.uid, username: cred.username, displayName: cred.displayName, role: cred.role, status: 'success' });
     res.json({ token, ...getUserPayload(cred.uid) });
   });
 
@@ -469,6 +551,7 @@ async function startServer() {
     }
     cred.updatedAt = new Date().toISOString();
     writeCredentials(creds);
+    syncCredToSupabase(uid);
     res.json({ ok: true, username: cred.username });
   });
 
@@ -541,6 +624,7 @@ async function startServer() {
       setDocData(`admins/${uid}`, { uid, username: normUser, grantedAt: now });
     }
     broadcastDbChange([`users/${uid}`, `groups/wayanad-main-group/members/${uid}`]);
+    syncCredToSupabase(uid, parsed.data.phone.trim().slice(0, 32));
     res.status(201).json({ profile });
   });
 
@@ -565,6 +649,7 @@ async function startServer() {
     creds[uid].passwordHash = hash;
     creds[uid].updatedAt = new Date().toISOString();
     writeCredentials(creds);
+    syncCredToSupabase(uid);
     revokeSessionsForUser(uid);
     res.json({ ok: true });
   });
@@ -589,8 +674,46 @@ async function startServer() {
     deleteDocData(`users/${uid}/private/info`);
     deleteDocData(`admins/${uid}`);
     deleteDocData(`groups/wayanad-main-group/members/${uid}`);
+    if (isSupabaseConfigured()) {
+      supabaseDeleteUser(uid).catch(() => {});
+    }
     broadcastDbChange([`users/${uid}`, `groups/wayanad-main-group/members/${uid}`]);
     res.json({ ok: true });
+  });
+
+  // Super Admin: recent login logs (reads Supabase login_logs if configured & ready, else local loginLogs)
+  app.get('/api/admin/login-logs', requireAuth, async (req: AuthedRequest, res: Response) => {
+    if (!req.user!.isAdmin) {
+      res.status(403).json({ error: 'Super Admin access required.' });
+      return;
+    }
+    const dbStatus = getDatabaseStatus();
+    const supabaseStatus = getSupabaseConfigStatus();
+    if (dbStatus.supabaseReady) {
+      try {
+        const logs = await supabaseFetchLoginLogs(40);
+        res.json({ source: 'supabase', supabase: supabaseStatus, logs });
+        return;
+      } catch (err) {
+        console.error('Supabase fetch login-logs error:', err instanceof Error ? err.message : String(err));
+      }
+    }
+    const localRows = runCollectionQuery('loginLogs', [], [{ field: 'logged_in_at', dir: 'desc' }], 40).map((r) => r.data);
+    res.json({ source: 'local', supabase: supabaseStatus, logs: localRows });
+  });
+
+  // Super Admin: live Supabase & database connection diagnostics (no secrets exposed)
+  app.get('/api/admin/database-status', requireAuth, async (req: AuthedRequest, res: Response) => {
+    if (!req.user!.isAdmin) {
+      res.status(403).json({ error: 'Super Admin access required.' });
+      return;
+    }
+    const baseStatus = getDatabaseStatus();
+    const supabaseCheck = baseStatus.supabaseConfigured ? await supabaseCheckTables() : null;
+    res.json({
+      ...baseStatus,
+      supabaseCheck,
+    });
   });
 
   // ---------------------------------------------------------
@@ -1106,6 +1229,91 @@ async function startServer() {
       .max(40)
       .optional()
       .default([]),
+  });
+
+  const cameraTransformSchema = z.object({
+    base64Data: z.string().min(50),
+    mimeType: z.enum(['image/jpeg', 'image/png', 'image/webp']).optional().default('image/jpeg'),
+    mode: z.enum(['outfit', 'background', 'style', 'custom']).optional().default('custom'),
+    prompt: z.string().min(4).max(500),
+  });
+
+  app.post('/api/ai/camera-transform', requireAuth, async (req: AuthedRequest, res: Response) => {
+    if (!checkRateLimit(`ai-cam:${req.user!.uid}`, 20, 10 * 60 * 1000)) {
+      res.status(429).json({ error: 'Too many AI edits in a short time. Please wait a minute and try again.' });
+      return;
+    }
+    const parsed = cameraTransformSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: 'Provide a valid photo and edit prompt.' });
+      return;
+    }
+    if (!process.env.GEMINI_API_KEY) {
+      res.status(503).json({ error: 'AI Camera key is not configured yet in Settings -> Secrets.' });
+      return;
+    }
+    const raw = parsed.data.base64Data;
+    const commaIdx = raw.indexOf(',');
+    const pureB64 = commaIdx !== -1 && raw.startsWith('data:') ? raw.slice(commaIdx + 1) : raw;
+    if (pureB64.length > 10 * 1024 * 1024) {
+      res.status(413).json({ error: 'Image is too large for AI editing (max ~7 MB).' });
+      return;
+    }
+
+    const guardInstruction =
+      parsed.data.mode === 'outfit'
+        ? 'Keep every person face, skin tone, hair, expression, and pose exactly unchanged. Only transform their clothing as requested. Output a natural, realistic photograph.'
+        : parsed.data.mode === 'background'
+          ? 'Keep every person in the foreground completely unchanged (same face, clothes, hair, and pose). Only replace the background with realistic matching lighting and edges.'
+          : 'Produce a high-quality, tasteful, natural-looking edited image following the request.';
+
+    try {
+      const interaction = await ai.interactions.create({
+        model: 'gemini-3.1-flash-lite-image',
+        input: [
+          {
+            type: 'image',
+            data: pureB64,
+            mime_type: parsed.data.mimeType,
+          },
+          {
+            type: 'text',
+            text: `${guardInstruction}\nRequest: ${parsed.data.prompt}`,
+          },
+        ],
+        response_format: {
+          type: 'image',
+        },
+        store: false,
+      });
+
+      const edited = interaction.output_image;
+      if (!edited?.data) {
+        res.status(502).json({ error: 'AI did not return an edited image. Try a different preset or prompt.' });
+        return;
+      }
+      const outMime = edited.mime_type || 'image/png';
+      res.json({
+        imageDataUrl: `data:${outMime};base64,${edited.data}`,
+        mimeType: outMime,
+      });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      if (msg.includes('429') || msg.includes('RESOURCE_EXHAUSTED') || msg.toLowerCase().includes('quota')) {
+        res.status(429).json({
+          error: 'AI Camera requires a billing-enabled Gemini API key in Settings -> Secrets (quota reached).',
+        });
+        return;
+      }
+      if (msg.includes('403') || msg.includes('PERMISSION_DENIED') || msg.includes('API_KEY_INVALID')) {
+        res.status(403).json({
+          error: 'Gemini API key rejected. Please check or select a valid paid API key in Settings -> Secrets.',
+        });
+        return;
+      }
+      console.error('AI camera transform error:', msg.slice(0, 200));
+      res.status(502).json({ error: 'AI Camera transform failed. Please try again.' });
+    }
   });
 
   app.post('/api/ai/analyze-photo', requireAuth, async (req: AuthedRequest, res: Response) => {

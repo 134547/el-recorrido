@@ -3,9 +3,9 @@ export type UserRole = 'super_admin' | 'member' | 'guest';
 export type NavTab =
   | 'dashboard'
   | 'gallery'
+  | 'camera'
   | 'chat'
   | 'groups'
-  | 'map'
   | 'members'
   | 'tour'
   | 'profile'

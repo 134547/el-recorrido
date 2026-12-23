@@ -2,6 +2,7 @@ import React, { useEffect, useState, useMemo, useRef } from 'react';
 import {
   Images,
   MessageCircle,
+  Camera,
   MapPin,
   Users,
   CalendarDays,
@@ -9,7 +10,6 @@ import {
   ChevronLeft,
   Megaphone,
   Wallet,
-  Sparkles,
   Loader2,
   ArrowRight,
   Play,
@@ -314,16 +314,6 @@ export function DashboardView({
     }
   };
 
-  const countdown = useMemo(() => {
-    const startStr = tour?.startDate || '2026-12-22';
-    const target = new Date(`${startStr}T07:00:00+05:30`).getTime();
-    const diff = Math.max(0, target - Date.now());
-    const days = Math.floor(diff / (1000 * 60 * 60 * 24));
-    const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
-    const mins = Math.floor((diff / (1000 * 60)) % 60);
-    return { days, hours, mins };
-  }, [tour?.startDate]);
-
   const totalSpent = useMemo(() => expenses.reduce((sum, e) => sum + (e.amount || 0), 0), [expenses]);
   const latestGroup = groups[0];
   const pinnedCount = useMemo(
@@ -389,20 +379,6 @@ export function DashboardView({
             <p className="text-[10px] text-slate-200/85 font-mono">
               {tour?.startDate || '22 Dec'} → {tour?.endDate || '23 Dec'}
             </p>
-          </div>
-          <div className="flex items-center gap-1.5 bg-white/15 backdrop-blur-md border border-white/20 rounded-xl px-2 py-1.5 text-white shrink-0">
-            {[
-              { val: countdown.days, label: 'D' },
-              { val: countdown.hours, label: 'H' },
-              { val: countdown.mins, label: 'M' },
-            ].map((c) => (
-              <div key={c.label} className="text-center min-w-[24px]">
-                <p className="font-mono font-bold text-xs leading-none tabular-nums">
-                  {String(c.val).padStart(2, '0')}
-                </p>
-                <p className="text-[9px] text-white/75 leading-none mt-0.5">{c.label}</p>
-              </div>
-            ))}
           </div>
         </div>
       </div>
@@ -500,19 +476,17 @@ export function DashboardView({
         </div>
       </section>
 
-      {/* Compact Mini KPIs */}
-      <div className={`grid gap-1.5 ${guestView ? 'grid-cols-3' : 'grid-cols-4'}`}>
+      {/* Compact Mini KPIs (without Progress %) */}
+      <div className={`grid gap-1.5 ${guestView ? 'grid-cols-2' : 'grid-cols-3'}`}>
         {(guestView
           ? [
               { label: 'Public Pics', val: recentMedia.length, color: 'text-blue-600 dark:text-blue-400' },
               { label: 'Plan Items', val: itinerary.length, color: 'text-emerald-600 dark:text-emerald-400' },
-              { label: 'Progress', val: `${tour?.progress ?? 35}%`, color: 'text-amber-600 dark:text-amber-400' },
             ]
           : [
               { label: 'Members', val: memberCount, color: 'text-emerald-600 dark:text-emerald-400' },
               { label: 'Photos', val: recentMedia.length, color: 'text-blue-600 dark:text-blue-400' },
               { label: 'Groups', val: groups.length, color: 'text-purple-600 dark:text-purple-400' },
-              { label: 'Progress', val: `${tour?.progress ?? 35}%`, color: 'text-amber-600 dark:text-amber-400' },
             ]
         ).map((k) => (
           <div key={k.label} className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-2 text-center">
@@ -527,14 +501,14 @@ export function DashboardView({
         {(guestView
           ? [
               { action: () => onNavigate('gallery'), label: 'Gallery', icon: Images, cls: 'bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400' },
-              { action: () => onNavigate('map'), label: '3D Map', icon: MapPin, cls: 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400' },
+              { action: () => onNavigate('camera'), label: 'Camera', icon: Camera, cls: 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400' },
               { action: () => onNavigate('tour'), label: 'Plan', icon: CalendarDays, cls: 'bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400' },
               { action: () => onRequestLogin?.(), label: 'Chat', icon: MessageCircle, cls: 'bg-slate-100 dark:bg-slate-800 text-slate-400' },
             ]
           : [
               { action: () => onNavigate('gallery'), label: 'Gallery', icon: Images, cls: 'bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400' },
+              { action: () => onNavigate('camera'), label: 'Camera', icon: Camera, cls: 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400' },
               { action: () => onNavigate('chat'), label: 'Chat', icon: MessageCircle, cls: 'bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400' },
-              { action: () => onNavigate('map'), label: 'Map', icon: MapPin, cls: 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400' },
               { action: () => onNavigate('members'), label: 'Members', icon: Users, cls: 'bg-purple-50 dark:bg-purple-950/40 text-purple-600 dark:text-purple-400' },
             ]
         ).map((q) => (
@@ -628,7 +602,7 @@ export function DashboardView({
           </button>
         </div>
         {itinerary.length === 0 ? (
-          <p className="text-[11px] text-slate-500 py-2">Upload a roadmap in Map or Tour Details.</p>
+          <p className="text-[11px] text-slate-500 py-2">Add itinerary plans in Tour Details.</p>
         ) : (
           <div className="divide-y divide-slate-100 dark:divide-slate-800">
             {itinerary.slice(0, 4).map((item) => (

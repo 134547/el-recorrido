@@ -29,7 +29,14 @@ export interface SessionUserCompat {
 
 export interface DatabaseStatusInfo {
   provider: string;
+  supabaseConfigured?: boolean;
+  supabaseReady?: boolean;
+  hasSupabaseUrl?: boolean;
+  hasSupabaseServiceKey?: boolean;
+  supabaseMissingTables?: string[];
+  supabaseError?: string;
   tursoConfigured: boolean;
+  tursoReady?: boolean;
   hasTursoUrl: boolean;
   hasTursoToken: boolean;
 }

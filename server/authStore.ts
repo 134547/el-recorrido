@@ -3,6 +3,25 @@ import path from 'path';
 import crypto from 'crypto';
 import type { InValue } from '@libsql/client';
 import { getDb, isTursoConfigured, getTursoConfigStatus } from './tursoDb.ts';
+import {
+  isSupabaseConfigured,
+  getSupabaseConfigStatus,
+  supabaseCheckTables,
+  supabaseFetchUsers,
+  supabaseUpsertUsersBatch,
+  supabaseDeleteUser,
+  supabaseFetchAllDocuments,
+  supabaseUpsertDocument,
+  supabaseUpsertDocumentsBatch,
+  supabaseDeleteDocument,
+  supabaseFetchActiveSessions,
+  supabaseUpsertSession,
+  supabaseDeleteSession,
+  supabaseDeleteSessionsForUser,
+  supabaseDeleteExpiredSessions,
+  type SupabaseDocumentRow,
+  type SupabaseUserRow,
+} from './supabaseDb.ts';
 
 const DATA_DIR = path.resolve(process.cwd(), 'data');
 const CREDENTIALS_FILE = path.resolve(DATA_DIR, 'credentials.json');
@@ -43,17 +62,36 @@ const sessions = new Map<string, SessionRecord>();
 
 const UNSAFE_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 
+let tursoReady = false;
+let supabaseReady = false;
+let supabaseMissingTables: string[] = [];
+let supabaseLastError = '';
+
 export function getDatabaseStatus() {
   const turso = getTursoConfigStatus();
+  const sb = getSupabaseConfigStatus();
+  const provider = supabaseReady ? 'supabase' : tursoReady ? 'turso' : 'local-fallback';
   return {
-    provider: turso.configured ? 'turso' : 'local-fallback',
+    provider,
+    supabaseConfigured: sb.configured,
+    supabaseReady,
+    hasSupabaseUrl: sb.hasUrl,
+    hasSupabaseServiceKey: sb.hasServiceKey,
+    supabaseMissingTables,
+    supabaseError: supabaseLastError || undefined,
     tursoConfigured: turso.configured,
+    tursoReady,
     hasTursoUrl: turso.hasUrl,
     hasTursoToken: turso.hasToken,
   };
 }
 
-let tursoReady = false;
+function runBgSupabase(task: () => Promise<unknown>): void {
+  if (!isSupabaseConfigured() || !supabaseReady) return;
+  task().catch((err) => {
+    console.error('Supabase sync error:', err instanceof Error ? err.message : String(err));
+  });
+}
 
 function runBgTurso(task: () => Promise<unknown>): void {
   if (!isTursoConfigured() || !tursoReady) return;
@@ -128,9 +166,51 @@ export function writeCredentials(creds: Record<string, CredentialRecord>): void 
   credentialsCache = { ...creds };
   atomicWriteJson(CREDENTIALS_FILE, credentialsCache);
 
+  const removedUids = Object.keys(prev).filter((uid) => !(uid in creds));
+  const changedRecs = Object.values(creds).filter((rec) => {
+    const old = prev[rec.uid];
+    if (!old) return true;
+    return (
+      old.username !== rec.username ||
+      old.displayName !== rec.displayName ||
+      old.role !== rec.role ||
+      old.status !== rec.status ||
+      old.passwordSalt !== rec.passwordSalt ||
+      old.passwordHash !== rec.passwordHash ||
+      old.updatedAt !== rec.updatedAt
+    );
+  });
+
+  runBgSupabase(async () => {
+    if (changedRecs.length > 0) {
+      const store = storeCache || {};
+      const rows: SupabaseUserRow[] = changedRecs.map((rec) => {
+        const prof = store['users']?.[rec.uid] || {};
+        const priv = store[`users/${rec.uid}/private`]?.['info'] || {};
+        return {
+          uid: rec.uid,
+          username: rec.username,
+          display_name: rec.displayName,
+          role: rec.role,
+          status: rec.status,
+          password_salt: rec.passwordSalt,
+          password_hash: rec.passwordHash,
+          phone: String(priv.phone || ''),
+          bio: String(prof.bio || ''),
+          photo_url: String(prof.photoURL || ''),
+          created_at: rec.createdAt,
+          updated_at: rec.updatedAt,
+        };
+      });
+      await supabaseUpsertUsersBatch(rows);
+    }
+    for (const uid of removedUids) {
+      await supabaseDeleteUser(uid);
+    }
+  });
+
   runBgTurso(async () => {
     const db = getDb();
-    const removedUids = Object.keys(prev).filter((uid) => !(uid in creds));
     const ops: Array<{ sql: string; args: InValue[] }> = [];
     for (const rec of Object.values(creds)) {
       ops.push({
@@ -205,6 +285,19 @@ export function createSession(rec: {
   };
   sessions.set(th, sess);
 
+  runBgSupabase(async () => {
+    await supabaseUpsertSession({
+      token_hash: sess.tokenHash,
+      uid: sess.uid,
+      username: sess.username,
+      display_name: sess.displayName,
+      role: sess.role,
+      is_admin: sess.isAdmin,
+      created_at: new Date(sess.createdAt).toISOString(),
+      expires_at: new Date(sess.expiresAt).toISOString(),
+    });
+  });
+
   runBgTurso(async () => {
     const db = getDb();
     await db.execute({
@@ -226,6 +319,7 @@ export function verifySessionHeader(authHeader?: string): SessionRecord | null {
   if (!sess) return null;
   if (Date.now() > sess.expiresAt) {
     sessions.delete(th);
+    runBgSupabase(() => supabaseDeleteSession(th));
     runBgTurso(async () => {
       await getDb().execute({ sql: `DELETE FROM tm_sessions WHERE token_hash = ?`, args: [th] });
     });
@@ -240,6 +334,7 @@ export function revokeSessionHeader(authHeader?: string): void {
   if (!rawToken) return;
   const th = hashToken(rawToken);
   sessions.delete(th);
+  runBgSupabase(() => supabaseDeleteSession(th));
   runBgTurso(async () => {
     await getDb().execute({ sql: `DELETE FROM tm_sessions WHERE token_hash = ?`, args: [th] });
   });
@@ -249,6 +344,7 @@ export function revokeSessionsForUser(uid: string): void {
   for (const [k, s] of sessions.entries()) {
     if (s.uid === uid) sessions.delete(k);
   }
+  runBgSupabase(() => supabaseDeleteSessionsForUser(uid));
   runBgTurso(async () => {
     await getDb().execute({ sql: `DELETE FROM tm_sessions WHERE uid = ?`, args: [uid] });
   });
@@ -282,6 +378,16 @@ function saveStore(): void {
 }
 
 function upsertDocTurso(docPath: string, collectionPath: string, docId: string, data: DocData): void {
+  const ts = new Date().toISOString();
+  runBgSupabase(() =>
+    supabaseUpsertDocument({
+      path: docPath,
+      collection_path: collectionPath,
+      doc_id: docId,
+      data_json: data,
+      updated_at: ts,
+    }),
+  );
   runBgTurso(async () => {
     await getDb().execute({
       sql: `INSERT INTO tm_documents (path, collection_path, doc_id, data_json, updated_at)
@@ -289,162 +395,278 @@ function upsertDocTurso(docPath: string, collectionPath: string, docId: string, 
             ON CONFLICT(path) DO UPDATE SET
               data_json = excluded.data_json,
               updated_at = excluded.updated_at`,
-      args: [docPath, collectionPath, docId, JSON.stringify(data), new Date().toISOString()],
+      args: [docPath, collectionPath, docId, JSON.stringify(data), ts],
     });
   });
 }
 
 function deleteDocTurso(docPath: string): void {
+  runBgSupabase(() => supabaseDeleteDocument(docPath));
   runBgTurso(async () => {
     await getDb().execute({ sql: `DELETE FROM tm_documents WHERE path = ?`, args: [docPath] });
   });
 }
 
 export async function initStoreBackend(): Promise<void> {
-  if (!isTursoConfigured()) {
-    console.log('Database mode: local fallback (add TURSO_DATABASE_URL & TURSO_AUTH_TOKEN in Secrets to use Turso Cloud).');
+  // Always seed in-memory caches from local/Turso first so automatic migration to Supabase has full existing data
+  if (isTursoConfigured()) {
+    try {
+      const db = getDb();
+      await db.batch(
+        [
+          {
+            sql: `CREATE TABLE IF NOT EXISTS tm_credentials (
+              uid TEXT PRIMARY KEY,
+              username TEXT UNIQUE NOT NULL,
+              display_name TEXT NOT NULL,
+              role TEXT NOT NULL,
+              status TEXT NOT NULL,
+              password_salt TEXT NOT NULL,
+              password_hash TEXT NOT NULL,
+              created_at TEXT NOT NULL,
+              updated_at TEXT NOT NULL
+            )`,
+            args: [],
+          },
+          {
+            sql: `CREATE TABLE IF NOT EXISTS tm_sessions (
+              token_hash TEXT PRIMARY KEY,
+              uid TEXT NOT NULL,
+              username TEXT NOT NULL,
+              display_name TEXT NOT NULL,
+              role TEXT NOT NULL,
+              is_admin INTEGER NOT NULL,
+              created_at INTEGER NOT NULL,
+              expires_at INTEGER NOT NULL
+            )`,
+            args: [],
+          },
+          {
+            sql: `CREATE TABLE IF NOT EXISTS tm_documents (
+              path TEXT PRIMARY KEY,
+              collection_path TEXT NOT NULL,
+              doc_id TEXT NOT NULL,
+              data_json TEXT NOT NULL,
+              updated_at TEXT NOT NULL
+            )`,
+            args: [],
+          },
+          {
+            sql: `CREATE INDEX IF NOT EXISTS idx_tm_documents_col ON tm_documents(collection_path)`,
+            args: [],
+          },
+        ],
+        'write',
+      );
+      const credRes = await db.execute({ sql: `SELECT * FROM tm_credentials`, args: [] });
+      if (credRes.rows.length > 0) {
+        const nextCreds: Record<string, CredentialRecord> = {};
+        for (const r of credRes.rows) {
+          const uid = String(r.uid);
+          nextCreds[uid] = {
+            uid,
+            username: String(r.username),
+            displayName: String(r.display_name),
+            role: (String(r.role) as CredentialRecord['role']) || 'member',
+            status: (String(r.status) as CredentialRecord['status']) || 'active',
+            passwordSalt: String(r.password_salt),
+            passwordHash: String(r.password_hash),
+            createdAt: String(r.created_at),
+            updatedAt: String(r.updated_at),
+          };
+        }
+        credentialsCache = nextCreds;
+      } else {
+        readCredentials();
+      }
+      const now = Date.now();
+      await db.execute({ sql: `DELETE FROM tm_sessions WHERE expires_at <= ?`, args: [now] });
+      const sessRes = await db.execute({ sql: `SELECT * FROM tm_sessions WHERE expires_at > ?`, args: [now] });
+      sessions.clear();
+      for (const r of sessRes.rows) {
+        const th = String(r.token_hash);
+        sessions.set(th, {
+          tokenHash: th,
+          uid: String(r.uid),
+          username: String(r.username),
+          displayName: String(r.display_name),
+          role: (String(r.role) as SessionRecord['role']) || 'member',
+          isAdmin: Number(r.is_admin) === 1,
+          createdAt: Number(r.created_at),
+          expiresAt: Number(r.expires_at),
+        });
+      }
+      const docRes = await db.execute({ sql: `SELECT path, collection_path, doc_id, data_json FROM tm_documents`, args: [] });
+      if (docRes.rows.length > 0) {
+        const nextStore: StoreCollections = {};
+        for (const r of docRes.rows) {
+          const col = String(r.collection_path);
+          const id = String(r.doc_id);
+          if (!nextStore[col]) nextStore[col] = {};
+          try {
+            nextStore[col][id] = JSON.parse(String(r.data_json)) as DocData;
+          } catch {
+            // skip corrupt row
+          }
+        }
+        storeCache = nextStore;
+      } else {
+        readStore();
+      }
+      tursoReady = true;
+      console.log(`Database fallback ready: Turso Cloud (${credRes.rows.length} users, ${docRes.rows.length} docs).`);
+      if (docRes.rows.length === 0) {
+        const localDocs = readStore();
+        const batchOps: Array<{ sql: string; args: InValue[] }> = [];
+        const ts = new Date().toISOString();
+        for (const [col, docs] of Object.entries(localDocs)) {
+          for (const [id, data] of Object.entries(docs)) {
+            batchOps.push({
+              sql: `INSERT OR REPLACE INTO tm_documents (path, collection_path, doc_id, data_json, updated_at) VALUES (?, ?, ?, ?, ?)`,
+              args: [`${col}/${id}`, col, id, JSON.stringify(data), ts],
+            });
+          }
+        }
+        if (batchOps.length > 0) await db.batch(batchOps, 'write');
+      }
+    } catch (err) {
+      tursoReady = false;
+      console.error('Turso connection failed, using local fallback:', err instanceof Error ? err.message : String(err));
+      readCredentials();
+      readStore();
+    }
+  } else {
     readCredentials();
     readStore();
+  }
+
+  // Primary Cloud Backend: Supabase PostgreSQL (when SUPABASE_URL & SUPABASE_SERVICE_ROLE_KEY are set)
+  if (!isSupabaseConfigured()) {
+    supabaseReady = false;
+    supabaseMissingTables = [];
+    supabaseLastError = '';
+    console.log('Supabase mode: pending Secrets (add SUPABASE_URL & SUPABASE_SERVICE_ROLE_KEY to connect all data to Supabase).');
     return;
   }
 
   try {
-    const db = getDb();
-    await db.batch(
-      [
-        {
-          sql: `CREATE TABLE IF NOT EXISTS tm_credentials (
-            uid TEXT PRIMARY KEY,
-            username TEXT UNIQUE NOT NULL,
-            display_name TEXT NOT NULL,
-            role TEXT NOT NULL,
-            status TEXT NOT NULL,
-            password_salt TEXT NOT NULL,
-            password_hash TEXT NOT NULL,
-            created_at TEXT NOT NULL,
-            updated_at TEXT NOT NULL
-          )`,
-          args: [],
-        },
-        {
-          sql: `CREATE TABLE IF NOT EXISTS tm_sessions (
-            token_hash TEXT PRIMARY KEY,
-            uid TEXT NOT NULL,
-            username TEXT NOT NULL,
-            display_name TEXT NOT NULL,
-            role TEXT NOT NULL,
-            is_admin INTEGER NOT NULL,
-            created_at INTEGER NOT NULL,
-            expires_at INTEGER NOT NULL
-          )`,
-          args: [],
-        },
-        {
-          sql: `CREATE TABLE IF NOT EXISTS tm_documents (
-            path TEXT PRIMARY KEY,
-            collection_path TEXT NOT NULL,
-            doc_id TEXT NOT NULL,
-            data_json TEXT NOT NULL,
-            updated_at TEXT NOT NULL
-          )`,
-          args: [],
-        },
-        {
-          sql: `CREATE INDEX IF NOT EXISTS idx_tm_documents_col ON tm_documents(collection_path)`,
-          args: [],
-        },
-      ],
-      'write',
-    );
+    const check = await supabaseCheckTables();
+    supabaseMissingTables = check.missingTables;
+    if (!check.ready) {
+      supabaseReady = false;
+      supabaseLastError = check.error || (check.missingTables.length > 0 ? `Missing tables: ${check.missingTables.join(', ')}` : 'Supabase not ready');
+      console.warn(`Supabase detected but not ready (${supabaseLastError}). Run supabase/schema.sql in Supabase SQL Editor.`);
+      return;
+    }
 
-    // Load credentials from Turso
-    const credRes = await db.execute({ sql: `SELECT * FROM tm_credentials`, args: [] });
-    if (credRes.rows.length > 0) {
+    supabaseLastError = '';
+    const sbUsers = await supabaseFetchUsers();
+    const sbDocs = await supabaseFetchAllDocuments();
+    const nowIso = new Date().toISOString();
+    await supabaseDeleteExpiredSessions(nowIso);
+    const sbSessions = await supabaseFetchActiveSessions(nowIso);
+
+    // If Supabase has existing users, load them as authoritative source
+    if (sbUsers.length > 0) {
       const nextCreds: Record<string, CredentialRecord> = {};
-      for (const r of credRes.rows) {
-        const uid = String(r.uid);
-        nextCreds[uid] = {
-          uid,
-          username: String(r.username),
-          displayName: String(r.display_name),
-          role: (String(r.role) as CredentialRecord['role']) || 'member',
-          status: (String(r.status) as CredentialRecord['status']) || 'active',
-          passwordSalt: String(r.password_salt),
-          passwordHash: String(r.password_hash),
-          createdAt: String(r.created_at),
-          updatedAt: String(r.updated_at),
+      for (const r of sbUsers) {
+        nextCreds[r.uid] = {
+          uid: r.uid,
+          username: r.username,
+          displayName: r.display_name,
+          role: r.role || 'member',
+          status: r.status || 'active',
+          passwordSalt: r.password_salt,
+          passwordHash: r.password_hash,
+          createdAt: r.created_at,
+          updatedAt: r.updated_at,
         };
       }
       credentialsCache = nextCreds;
+      atomicWriteJson(CREDENTIALS_FILE, credentialsCache);
     } else {
-      readCredentials();
-    }
-
-    // Load active sessions from Turso
-    const now = Date.now();
-    await db.execute({ sql: `DELETE FROM tm_sessions WHERE expires_at <= ?`, args: [now] });
-    const sessRes = await db.execute({ sql: `SELECT * FROM tm_sessions WHERE expires_at > ?`, args: [now] });
-    sessions.clear();
-    for (const r of sessRes.rows) {
-      const th = String(r.token_hash);
-      sessions.set(th, {
-        tokenHash: th,
-        uid: String(r.uid),
-        username: String(r.username),
-        displayName: String(r.display_name),
-        role: (String(r.role) as SessionRecord['role']) || 'member',
-        isAdmin: Number(r.is_admin) === 1,
-        createdAt: Number(r.created_at),
-        expiresAt: Number(r.expires_at),
-      });
-    }
-
-    // Load documents from Turso
-    const docRes = await db.execute({ sql: `SELECT path, collection_path, doc_id, data_json FROM tm_documents`, args: [] });
-    if (docRes.rows.length > 0) {
-      const nextStore: StoreCollections = {};
-      for (const r of docRes.rows) {
-        const col = String(r.collection_path);
-        const id = String(r.doc_id);
-        if (!nextStore[col]) nextStore[col] = {};
-        try {
-          nextStore[col][id] = JSON.parse(String(r.data_json)) as DocData;
-        } catch {
-          // skip corrupt row
-        }
+      // One-time migration: push existing users up to Supabase
+      const existingCreds = Object.values(readCredentials());
+      if (existingCreds.length > 0) {
+        const store = readStore();
+        await supabaseUpsertUsersBatch(
+          existingCreds.map((rec) => ({
+            uid: rec.uid,
+            username: rec.username,
+            display_name: rec.displayName,
+            role: rec.role,
+            status: rec.status,
+            password_salt: rec.passwordSalt,
+            password_hash: rec.passwordHash,
+            phone: String(store[`users/${rec.uid}/private`]?.['info']?.phone || ''),
+            bio: String(store['users']?.[rec.uid]?.bio || ''),
+            photo_url: String(store['users']?.[rec.uid]?.photoURL || ''),
+            created_at: rec.createdAt,
+            updated_at: rec.updatedAt,
+          })),
+        );
       }
-      storeCache = nextStore;
-    } else {
-      readStore();
     }
 
-    tursoReady = true;
-    console.log(`Database mode: Turso Cloud connected (${credRes.rows.length} users, ${docRes.rows.length} docs).`);
-
-    // If Turso was brand new, push seeded defaults up to Turso
-    if (docRes.rows.length === 0) {
-      const localDocs = readStore();
-      const batchOps: Array<{ sql: string; args: InValue[] }> = [];
-      const ts = new Date().toISOString();
-      for (const [col, docs] of Object.entries(localDocs)) {
-        for (const [id, data] of Object.entries(docs)) {
-          batchOps.push({
-            sql: `INSERT OR REPLACE INTO tm_documents (path, collection_path, doc_id, data_json, updated_at) VALUES (?, ?, ?, ?, ?)`,
-            args: [`${col}/${id}`, col, id, JSON.stringify(data), ts],
+    // Load active sessions from Supabase (merging with any valid local sessions if Supabase was empty)
+    if (sbSessions.length > 0) {
+      sessions.clear();
+      for (const r of sbSessions) {
+        const expMs = new Date(r.expires_at).getTime();
+        const crMs = new Date(r.created_at).getTime();
+        if (expMs > Date.now()) {
+          sessions.set(r.token_hash, {
+            tokenHash: r.token_hash,
+            uid: r.uid,
+            username: r.username,
+            displayName: r.display_name,
+            role: r.role || 'member',
+            isAdmin: Boolean(r.is_admin),
+            createdAt: Number.isFinite(crMs) ? crMs : Date.now(),
+            expiresAt: expMs,
           });
         }
       }
-      if (batchOps.length > 0) {
-        await db.batch(batchOps, 'write');
+    }
+
+    // Load all app documents from Supabase (or migrate existing docs up if empty)
+    if (sbDocs.length > 0) {
+      const nextStore: StoreCollections = {};
+      for (const r of sbDocs) {
+        if (!nextStore[r.collection_path]) nextStore[r.collection_path] = {};
+        nextStore[r.collection_path][r.doc_id] = (r.data_json && typeof r.data_json === 'object' ? r.data_json : {}) as DocData;
+      }
+      storeCache = nextStore;
+      saveStore();
+    } else {
+      const existingDocs = readStore();
+      const rows: SupabaseDocumentRow[] = [];
+      for (const [col, docs] of Object.entries(existingDocs)) {
+        for (const [id, data] of Object.entries(docs)) {
+          rows.push({
+            path: `${col}/${id}`,
+            collection_path: col,
+            doc_id: id,
+            data_json: data,
+            updated_at: nowIso,
+          });
+        }
+      }
+      if (rows.length > 0) {
+        await supabaseUpsertDocumentsBatch(rows);
       }
     }
+
+    supabaseReady = true;
+    console.log(`Database mode: Supabase PRIMARY connected (${sbUsers.length} users, ${sbDocs.length} docs, ${sbSessions.length} sessions).`);
   } catch (err) {
-    tursoReady = false;
-    console.error('Turso connection failed, using local fallback:', err instanceof Error ? err.message : String(err));
-    readCredentials();
-    readStore();
+    supabaseReady = false;
+    supabaseLastError = err instanceof Error ? err.message : String(err);
+    console.error('Supabase init failed, falling back:', supabaseLastError);
   }
 }
+
+
 
 export function splitDocPath(docPath: string): { collectionPath: string; docId: string } | null {
   const parts = docPath.replace(/^\/+|\/+$/g, '').split('/').filter(Boolean);

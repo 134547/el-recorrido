@@ -2,9 +2,9 @@ import React, { useEffect, useState } from 'react';
 import {
   LayoutDashboard,
   Images,
+  Camera,
   MessageCircle,
   Users,
-  MapPin,
   CalendarDays,
   User as UserIcon,
   Bell,
@@ -16,7 +16,6 @@ import {
   LogIn,
   LogOut,
   Loader2,
-  AlertTriangle,
   Eye,
   Lock,
 } from 'lucide-react';
@@ -29,8 +28,8 @@ import { TourMateLogo, UserAvatar } from './components/BrandMark.tsx';
 import { SplashScreen } from './components/SplashScreen.tsx';
 import { DashboardView } from './components/DashboardView.tsx';
 import { GalleryView } from './components/GalleryView.tsx';
+import { SnapCameraView } from './components/SnapCameraView.tsx';
 import { ChatView } from './components/ChatView.tsx';
-import { LiveMapView } from './components/LiveMapView.tsx';
 import { MembersAndProfileView } from './components/MembersAndProfileView.tsx';
 import { TourDetailsView } from './components/TourDetailsView.tsx';
 import { NotificationsView } from './components/NotificationsView.tsx';
@@ -50,14 +49,6 @@ function TourMateShell() {
   const [unreadCount, setUnreadCount] = useState(0);
   const [dmUnreadTotal, setDmUnreadTotal] = useState(0);
   const [groupUnreadTotal, setGroupUnreadTotal] = useState(0);
-  const [quotaBanner, setQuotaBanner] = useState(false);
-
-  // Google Maps Platform Auto-Provisioned Demo Key quota defense listener
-  useEffect(() => {
-    const onQuotaExceeded = () => setQuotaBanner(true);
-    window.addEventListener('gmp-quota-exceeded', onQuotaExceeded);
-    return () => window.removeEventListener('gmp-quota-exceeded', onQuotaExceeded);
-  }, []);
 
   // Handle shareable photo deep-links (?photo=<id>)
   useEffect(() => {
@@ -167,7 +158,7 @@ function TourMateShell() {
     }
 
     const guestTab: NavTab =
-      tab === 'gallery' || tab === 'map' || tab === 'tour' || tab === 'dashboard'
+      tab === 'gallery' || tab === 'camera' || tab === 'tour' || tab === 'dashboard'
         ? tab
         : 'dashboard';
 
@@ -176,7 +167,7 @@ function TourMateShell() {
       ...(settings.guestGalleryEnabled
         ? [{ id: 'gallery' as NavTab, label: 'Gallery', icon: Images }]
         : []),
-      { id: 'map', label: 'Map', icon: MapPin },
+      { id: 'camera', label: 'Camera', icon: Camera },
       { id: 'tour', label: 'Plan', icon: CalendarDays },
     ];
 
@@ -226,7 +217,7 @@ function TourMateShell() {
                 isGuestMode
                 onRequestLogin={() => setLoginOpen(true)}
                 onNavigate={(next) => {
-                  if (next === 'gallery' || next === 'map' || next === 'tour' || next === 'dashboard') {
+                  if (next === 'gallery' || next === 'camera' || next === 'tour' || next === 'dashboard') {
                     if (next === 'gallery' && !settings.guestGalleryEnabled) {
                       setLoginOpen(true);
                       return;
@@ -245,13 +236,21 @@ function TourMateShell() {
                 onRequestLogin={() => setLoginOpen(true)}
               />
             )}
-            {guestTab === 'map' && <LiveMapView />}
+            {guestTab === 'camera' && (
+              <SnapCameraView
+                isGuestMode
+                onRequestLogin={() => setLoginOpen(true)}
+                onOpenGallery={() =>
+                  settings.guestGalleryEnabled ? handleNavigate('gallery') : setLoginOpen(true)
+                }
+              />
+            )}
             {guestTab === 'tour' && (
               <TourDetailsView
                 isGuestMode
                 onRequestLogin={() => setLoginOpen(true)}
                 onNavigate={(next) => {
-                  if (next === 'map' || next === 'tour' || next === 'dashboard' || next === 'gallery') {
+                  if (next === 'camera' || next === 'tour' || next === 'dashboard' || next === 'gallery') {
                     handleNavigate(next);
                   } else {
                     setLoginOpen(true);
@@ -308,8 +307,8 @@ function TourMateShell() {
   const bottomTabs: { id: NavTab | 'more'; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
     { id: 'dashboard', label: 'Home', icon: LayoutDashboard },
     { id: 'gallery', label: 'Gallery', icon: Images },
+    { id: 'camera', label: 'Camera', icon: Camera },
     { id: 'chat', label: 'Chat', icon: MessageCircle },
-    { id: 'map', label: 'Map', icon: MapPin },
     { id: 'more', label: 'More', icon: Menu },
   ];
 
@@ -318,33 +317,6 @@ function TourMateShell() {
       {/* Compact Phone-First App Frame */}
       <div className="w-full max-w-[440px] min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-white flex flex-col relative shadow-2xl border-x border-slate-200/60 dark:border-slate-800/60">
         <OfflineIndicator />
-        {/* Quota Exceeded Banner (Required Case A defense for Auto-Provisioned GMP Key) */}
-        {quotaBanner && (
-          <div className="sticky top-0 z-50 bg-amber-500 text-slate-950 px-3 py-2 text-[11px] font-medium flex items-center justify-between gap-2 shadow-sm">
-            <div className="flex items-center gap-1.5 min-w-0">
-              <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
-              <span className="truncate">
-                Maps preview quota reached.{' '}
-                <a
-                  href="https://developers.google.com/maps/ai/ai-studio?utm_campaign=gmp_mcp_codeassist_v1_aistudio#quota_exceeded_errors"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="underline font-semibold"
-                >
-                  Fix
-                </a>
-              </span>
-            </div>
-            <button
-              type="button"
-              onClick={() => setQuotaBanner(false)}
-              className="p-0.5 rounded hover:bg-amber-600/30 shrink-0"
-              aria-label="Dismiss quota banner"
-            >
-              <X className="w-3.5 h-3.5" />
-            </button>
-          </div>
-        )}
 
         {/* Compact Phone Top Header (h-11) */}
         <header className="sticky top-0 z-30 h-11 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800 px-2.5 flex items-center justify-between gap-2">
@@ -361,15 +333,16 @@ function TourMateShell() {
               <button
                 type="button"
                 onClick={() => handleNavigate('admin')}
-                className={`p-1.5 rounded-lg transition-colors ${
+                className={`px-2 py-1 rounded-lg transition-colors inline-flex items-center gap-1 text-[10px] font-bold ${
                   tab === 'admin'
                     ? 'bg-emerald-600 text-white'
-                    : 'text-emerald-600 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/50'
+                    : 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100'
                 }`}
-                aria-label="Super Admin Users"
-                title="Admin Panel — Users"
+                aria-label="Super Admin"
+                title="Super Admin Panel"
               >
-                <ShieldCheck className="w-4 h-4" />
+                <ShieldCheck className="w-3.5 h-3.5" />
+                Admin
               </button>
             )}
             <button
@@ -424,9 +397,9 @@ function TourMateShell() {
         <main className="flex-1 px-2 py-2.5 pb-16 overflow-x-hidden">
           {tab === 'dashboard' && <DashboardView onNavigate={handleNavigate} />}
           {tab === 'gallery' && <GalleryView initialPhotoId={initialPhotoId} />}
+          {tab === 'camera' && <SnapCameraView onOpenGallery={() => handleNavigate('gallery')} />}
           {tab === 'chat' && <ChatView mode="dm" />}
           {tab === 'groups' && <ChatView mode="group" />}
-          {tab === 'map' && <LiveMapView />}
           {tab === 'members' && <MembersAndProfileView mode="members" onNavigate={handleNavigate} />}
           {tab === 'profile' && <MembersAndProfileView mode="profile" onNavigate={handleNavigate} />}
           {tab === 'tour' && <TourDetailsView onNavigate={handleNavigate} />}

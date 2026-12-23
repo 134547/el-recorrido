@@ -3,7 +3,6 @@ import {
   LayoutDashboard,
   Users,
   Images,
-  MapPin,
   CalendarDays,
   Megaphone,
   Sparkles,
@@ -14,8 +13,6 @@ import {
   Lock,
   Trash2,
   Plus,
-  ArrowUp,
-  ArrowDown,
   Check,
   Loader2,
   RefreshCw,
@@ -60,7 +57,6 @@ import type {
   MediaItem,
   Album,
   FaceProfile,
-  RouteStop,
   Tour,
   ItineraryItem,
   Announcement,
@@ -74,7 +70,6 @@ type AdminSection =
   | 'members'
   | 'gallery'
   | 'faces'
-  | 'routes'
   | 'tours'
   | 'announcements'
   | 'settings';
@@ -88,12 +83,23 @@ export function AdminPanelView() {
   const [albums, setAlbums] = useState<Album[]>([]);
   const [groups, setGroups] = useState<Group[]>([]);
   const [faces, setFaces] = useState<FaceProfile[]>([]);
-  const [stops, setStops] = useState<RouteStop[]>([]);
   const [tours, setTours] = useState<Tour[]>([]);
   const [itinerary, setItinerary] = useState<ItineraryItem[]>([]);
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
   const [activities, setActivities] = useState<ActivityLog[]>([]);
   const [storageStats, setStorageStats] = useState<{ totalBytes: number; fileCount: number } | null>(null);
+  const [loginLogs, setLoginLogs] = useState<Array<{
+    id?: string;
+    username: string;
+    display_name: string;
+    role: string;
+    status: 'success' | 'failed' | 'blocked';
+    reason?: string;
+    logged_in_at: string;
+  }>>([]);
+  const [loginLogsSource, setLoginLogsSource] = useState<'supabase' | 'local'>('local');
+  const [sbCheckMsg, setSbCheckMsg] = useState<string | null>(null);
+  const [sbChecking, setSbChecking] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -113,14 +119,6 @@ export function AdminPanelView() {
   useEffect(() => {
     setDraftSettings(settings);
   }, [settings]);
-
-  // Add Route Stop form
-  const [stopName, setStopName] = useState('');
-  const [stopLat, setStopLat] = useState('11.5854');
-  const [stopLng, setStopLng] = useState('76.0920');
-  const [stopDist, setStopDist] = useState('');
-  const [stopEta, setStopEta] = useState('');
-  const [stopCategory, setStopCategory] = useState<RouteStop['category']>('attraction');
 
   // Add Announcement form
   const [annTitle, setAnnTitle] = useState('');
@@ -176,9 +174,6 @@ export function AdminPanelView() {
       onSnapshot(query(collection(db, 'tours'), limit(30)), (s) =>
         setTours(s.docs.map((d) => ({ ...(d.data() as Tour), id: d.id }))),
       ),
-      onSnapshot(query(collection(db, 'tours', activeTourId, 'routes'), where('tourId', '==', activeTourId)), (s) =>
-        setStops(s.docs.map((d) => ({ ...(d.data() as RouteStop), id: d.id })).sort((a, b) => a.order - b.order)),
-      ),
       onSnapshot(query(collection(db, 'tours', activeTourId, 'itinerary'), where('tourId', '==', activeTourId)), (s) =>
         setItinerary(s.docs.map((d) => ({ ...(d.data() as ItineraryItem), id: d.id })).sort((a, b) => a.order - b.order)),
       ),
@@ -190,6 +185,20 @@ export function AdminPanelView() {
       ),
     ];
 
+    const fetchLoginLogs = async () => {
+      try {
+        const headers = await getAuthBearerHeaders();
+        const res = await fetch('/api/admin/login-logs', { headers });
+        if (res.ok) {
+          const data = (await res.json()) as { source?: 'supabase' | 'local'; logs?: typeof loginLogs };
+          setLoginLogsSource(data.source === 'supabase' ? 'supabase' : 'local');
+          setLoginLogs(Array.isArray(data.logs) ? data.logs : []);
+        }
+      } catch {
+        // Optional logs
+      }
+    };
+
     (async () => {
       try {
         const headers = await getAuthBearerHeaders();
@@ -198,6 +207,7 @@ export function AdminPanelView() {
       } catch {
         // Optional stats
       }
+      await fetchLoginLogs();
     })();
 
     return () => unsubs.forEach((u) => u());
@@ -380,47 +390,11 @@ export function AdminPanelView() {
     showToast('Face profile deleted.');
   };
 
-  const handleAddStop = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const lat = Number(stopLat);
-    const lng = Number(stopLng);
-    if (!stopName.trim() || !Number.isFinite(lat) || !Number.isFinite(lng)) return;
-    const cleanDist = stopDist.trim().slice(0, 40);
-    const cleanEta = stopEta.trim().slice(0, 40);
-    await addDoc(collection(db, 'tours', activeTourId, 'routes'), {
-      tourId: activeTourId,
-      name: stopName.trim().slice(0, 120),
-      lat,
-      lng,
-      category: stopCategory,
-      ...(cleanDist ? { distanceLabel: cleanDist } : {}),
-      ...(cleanEta ? { etaLabel: cleanEta } : {}),
-      order: stops.length + 1,
-      updatedAt: new Date().toISOString(),
-    });
-    setStopName('');
-    setStopDist('');
-    setStopEta('');
-    showToast('Route stop added.');
-  };
-
-  const moveStop = async (idx: number, dir: -1 | 1) => {
-    const targetIdx = idx + dir;
-    if (targetIdx < 0 || targetIdx >= stops.length) return;
-    const a = stops[idx];
-    const b = stops[targetIdx];
-    await Promise.all([
-      updateDoc(doc(db, 'tours', activeTourId, 'routes', a.id), { order: b.order, updatedAt: new Date().toISOString() }),
-      updateDoc(doc(db, 'tours', activeTourId, 'routes', b.id), { order: a.order, updatedAt: new Date().toISOString() }),
-    ]);
-  };
-
   const handleSaveTour = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!activeTour) return;
     await updateDoc(doc(db, 'tours', activeTour.id), {
       title: tourTitle.trim().slice(0, 120),
-      progress: Math.max(0, Math.min(100, Number(tourProgress) || 0)),
       status: tourStatus,
       totalBudget: Math.max(0, Number(tourBudget) || 0),
       updatedAt: new Date().toISOString(),
@@ -490,12 +464,41 @@ export function AdminPanelView() {
     }
   };
 
+  const handleTestSupabase = async () => {
+    setSbChecking(true);
+    setSbCheckMsg(null);
+    try {
+      const headers = await getAuthBearerHeaders();
+      const res = await fetch('/api/admin/database-status', { headers });
+      if (!res.ok) {
+        setSbCheckMsg('Could not check status.');
+        return;
+      }
+      const data = (await res.json()) as {
+        supabaseConfigured?: boolean;
+        supabaseCheck?: { ready: boolean; missingTables: string[]; error?: string } | null;
+      };
+      if (!data.supabaseConfigured) {
+        setSbCheckMsg('Add SUPABASE_URL & SUPABASE_SERVICE_ROLE_KEY in Settings -> Secrets.');
+      } else if (data.supabaseCheck?.ready) {
+        setSbCheckMsg('All 4 tables ready (app_users, app_documents, login_logs, user_sessions).');
+      } else if (data.supabaseCheck?.missingTables?.length) {
+        setSbCheckMsg(`Missing tables: ${data.supabaseCheck.missingTables.join(', ')}. Run supabase/schema.sql.`);
+      } else {
+        setSbCheckMsg(data.supabaseCheck?.error || 'Supabase not reachable.');
+      }
+    } catch {
+      setSbCheckMsg('Network error checking Supabase.');
+    } finally {
+      setSbChecking(false);
+    }
+  };
+
   const navItems: { id: AdminSection; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
     { id: 'members', label: 'Users', icon: Users },
     { id: 'overview', label: 'Overview', icon: LayoutDashboard },
     { id: 'gallery', label: 'Gallery', icon: Images },
     { id: 'faces', label: 'AI Faces', icon: Sparkles },
-    { id: 'routes', label: 'Routes & Map', icon: MapPin },
     { id: 'tours', label: 'Tours & Plan', icon: CalendarDays },
     { id: 'announcements', label: 'Announcements', icon: Megaphone },
     { id: 'settings', label: 'Settings', icon: Settings },
@@ -816,6 +819,79 @@ export function AdminPanelView() {
                   ))}
                 </div>
               </div>
+
+              {/* Recent Login Activity (Supabase / Local fallback) */}
+              <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-3.5 shadow-xs space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <ShieldCheck className="w-4 h-4 text-sky-600 dark:text-sky-400 shrink-0" />
+                    <h3 className="font-display font-bold text-xs text-slate-900 dark:text-white truncate">
+                      Login Activity ({loginLogs.length})
+                    </h3>
+                  </div>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <span className={`text-[9px] font-semibold px-1.5 py-0.5 rounded-full ${
+                      loginLogsSource === 'supabase'
+                        ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300'
+                        : 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400'
+                    }`}>
+                      {loginLogsSource === 'supabase' ? 'Supabase' : 'Local'}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        try {
+                          const headers = await getAuthBearerHeaders();
+                          const res = await fetch('/api/admin/login-logs', { headers });
+                          if (res.ok) {
+                            const data = (await res.json()) as { source?: 'supabase' | 'local'; logs?: typeof loginLogs };
+                            setLoginLogsSource(data.source === 'supabase' ? 'supabase' : 'local');
+                            setLoginLogs(Array.isArray(data.logs) ? data.logs : []);
+                          }
+                        } catch {
+                          // ignore
+                        }
+                      }}
+                      className="p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500"
+                      title="Refresh login logs"
+                    >
+                      <RefreshCw className="w-3 h-3" />
+                    </button>
+                  </div>
+                </div>
+                {loginLogs.length === 0 ? (
+                  <p className="text-[11px] text-slate-400 py-2 text-center">No logins recorded yet.</p>
+                ) : (
+                  <div className="divide-y divide-slate-100 dark:divide-slate-800 max-h-56 overflow-y-auto">
+                    {loginLogs.slice(0, 20).map((log, idx) => (
+                      <div key={log.id || `${log.username}-${log.logged_in_at}-${idx}`} className="py-1.5 flex items-center justify-between gap-2 text-[11px]">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span className={`w-2 h-2 rounded-full shrink-0 ${
+                            log.status === 'success'
+                              ? 'bg-emerald-500'
+                              : log.status === 'blocked'
+                                ? 'bg-amber-500'
+                                : 'bg-red-500'
+                          }`} />
+                          <div className="min-w-0">
+                            <p className="font-semibold text-slate-900 dark:text-white truncate">
+                              {log.display_name || log.username}{' '}
+                              <span className="font-normal text-slate-400">@{log.username}</span>
+                            </p>
+                            <p className="text-[9px] text-slate-500 truncate">
+                              {log.role === 'super_admin' ? 'Super Admin' : log.role} · {log.status}
+                              {log.reason ? ` (${log.reason})` : ''}
+                            </p>
+                          </div>
+                        </div>
+                        <span className="text-[9px] text-slate-400 shrink-0 tabular-nums">
+                          {formatRelativeTime(log.logged_in_at)}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
             </div>
           )}
 
@@ -1004,55 +1080,6 @@ export function AdminPanelView() {
             </div>
           )}
 
-          {/* ROUTES */}
-          {section === 'routes' && (
-            <div className="space-y-5">
-              <form onSubmit={handleAddStop} className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-xs space-y-3">
-                <h2 className="font-display font-bold text-lg text-slate-900 dark:text-white">Add Wayanad Route Stop</h2>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  <input type="text" value={stopName} onChange={(e) => setStopName(e.target.value)} placeholder="Stop name" required className="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm text-slate-900 dark:text-white" />
-                  <input type="number" step="any" value={stopLat} onChange={(e) => setStopLat(e.target.value)} placeholder="Latitude" required className="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-mono text-slate-900 dark:text-white" />
-                  <input type="number" step="any" value={stopLng} onChange={(e) => setStopLng(e.target.value)} placeholder="Longitude" required className="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-mono text-slate-900 dark:text-white" />
-                  <input type="text" value={stopDist} onChange={(e) => setStopDist(e.target.value)} placeholder="Distance (e.g. 24 km)" className="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm text-slate-900 dark:text-white" />
-                  <input type="text" value={stopEta} onChange={(e) => setStopEta(e.target.value)} placeholder="ETA (e.g. 45 min)" className="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm text-slate-900 dark:text-white" />
-                  <select value={stopCategory} onChange={(e) => setStopCategory(e.target.value as RouteStop['category'])} className="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm text-slate-900 dark:text-white">
-                    <option value="start">Start</option>
-                    <option value="attraction">Attraction</option>
-                    <option value="restaurant">Restaurant</option>
-                    <option value="hotel">Hotel</option>
-                    <option value="rest">Rest</option>
-                    <option value="end">End</option>
-                  </select>
-                </div>
-                <button type="submit" className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold">
-                  <Plus className="w-4 h-4" />
-                  Add Stop
-                </button>
-              </form>
-
-              <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 divide-y divide-slate-100 dark:divide-slate-800 shadow-xs">
-                {stops.map((s, idx) => (
-                  <div key={s.id} className="p-4 flex items-center justify-between gap-3">
-                    <div className="min-w-0">
-                      <p className="text-sm font-semibold text-slate-900 dark:text-white">
-                        <span className="font-mono text-slate-400 mr-2">{idx + 1}.</span>
-                        {s.name}
-                      </p>
-                      <p className="text-xs font-mono text-slate-400">
-                        {s.lat.toFixed(4)}, {s.lng.toFixed(4)} · {s.distanceLabel || '—'} · {s.etaLabel || '—'}
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-1 shrink-0">
-                      <button type="button" onClick={() => moveStop(idx, -1)} disabled={idx === 0} className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-30"><ArrowUp className="w-4 h-4" /></button>
-                      <button type="button" onClick={() => moveStop(idx, 1)} disabled={idx === stops.length - 1} className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-30"><ArrowDown className="w-4 h-4" /></button>
-                      <button type="button" onClick={() => deleteDoc(doc(db, 'tours', activeTourId, 'routes', s.id))} className="p-1.5 rounded-lg text-slate-400 hover:text-red-500"><Trash2 className="w-4 h-4" /></button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
           {/* TOURS & ITINERARY */}
           {section === 'tours' && (
             <div className="space-y-6">
@@ -1073,11 +1100,7 @@ export function AdminPanelView() {
                         <option value="archived">Archived</option>
                       </select>
                     </label>
-                    <label className="text-xs font-medium text-slate-500">
-                      Progress ({tourProgress}%)
-                      <input type="range" min={0} max={100} value={tourProgress} onChange={(e) => setTourProgress(Number(e.target.value))} className="mt-2 w-full accent-emerald-600" />
-                    </label>
-                    <label className="text-xs font-medium text-slate-500">
+                    <label className="text-xs font-medium text-slate-500 sm:col-span-2">
                       Total Budget (₹)
                       <input type="number" min={0} value={tourBudget} onChange={(e) => setTourBudget(Number(e.target.value))} className="mt-1 w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-mono text-slate-900 dark:text-white" />
                     </label>
@@ -1180,9 +1203,53 @@ export function AdminPanelView() {
                 <h2 className="font-display font-bold text-sm text-slate-900 dark:text-white">
                   Database &amp; Image Storage
                 </h2>
+                <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 space-y-1.5 text-xs border border-emerald-500/20">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-semibold text-slate-900 dark:text-white">Supabase (Primary Cloud DB)</span>
+                    <span
+                      className={`text-[11px] font-semibold ${
+                        databaseStatus?.supabaseReady
+                          ? 'text-emerald-600 dark:text-emerald-400'
+                          : databaseStatus?.supabaseConfigured
+                            ? 'text-amber-600 dark:text-amber-400'
+                            : 'text-slate-500 dark:text-slate-400'
+                      }`}
+                    >
+                      {databaseStatus?.supabaseReady
+                        ? 'Connected'
+                        : databaseStatus?.supabaseConfigured
+                          ? 'Run SQL Schema'
+                          : 'Pending Secrets'}
+                    </span>
+                  </div>
+                  {!databaseStatus?.supabaseConfigured && (
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-snug">
+                      Add <code className="font-mono">SUPABASE_URL</code> and <code className="font-mono">SUPABASE_SERVICE_ROLE_KEY</code> in Settings → Secrets to store all users, logins, chats, tours &amp; settings in Supabase.
+                    </p>
+                  )}
+                  {databaseStatus?.supabaseConfigured && !databaseStatus?.supabaseReady && (
+                    <p className="text-[11px] text-amber-600 dark:text-amber-400 leading-snug">
+                      {databaseStatus?.supabaseError || 'Run supabase/schema.sql in Supabase SQL Editor and restart server.'}
+                    </p>
+                  )}
+                  <div className="flex items-center justify-between gap-2 pt-0.5">
+                    <button
+                      type="button"
+                      onClick={handleTestSupabase}
+                      disabled={sbChecking}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-[10px] font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-60"
+                    >
+                      <RefreshCw className={`w-3 h-3 ${sbChecking ? 'animate-spin' : ''}`} />
+                      Test Supabase
+                    </button>
+                    {sbCheckMsg && (
+                      <span className="text-[10px] text-slate-500 dark:text-slate-400 text-right leading-tight">{sbCheckMsg}</span>
+                    )}
+                  </div>
+                </div>
                 <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 space-y-1 text-xs">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-semibold text-slate-900 dark:text-white">Turso Database</span>
+                    <span className="font-semibold text-slate-900 dark:text-white">Turso Database (Fallback)</span>
                     <span className={`text-[11px] font-semibold ${databaseStatus?.tursoConfigured ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'}`}>
                       {databaseStatus?.tursoConfigured ? 'Connected' : 'Pending Secrets'}
                     </span>

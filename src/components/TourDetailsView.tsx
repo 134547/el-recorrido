@@ -15,7 +15,6 @@ import {
   CheckSquare,
   Square,
   Loader2,
-  Navigation,
 } from 'lucide-react';
 import {
   collection,
@@ -50,7 +49,7 @@ interface TourDetailsViewProps {
 
 type DetailTab = 'itinerary' | 'places' | 'info' | 'expenses' | 'checklist';
 
-export function TourDetailsView({ onNavigate, isGuestMode = false }: TourDetailsViewProps) {
+export function TourDetailsView({ isGuestMode = false }: TourDetailsViewProps) {
   const { firebaseUser, profile, isAdmin, settings } = useAuth();
   const tourId = settings.activeTourId || DEFAULT_TOUR_ID;
   const guestView = isGuestMode || !firebaseUser;
@@ -250,14 +249,6 @@ export function TourDetailsView({ onNavigate, isGuestMode = false }: TourDetails
               {tour?.startDate || '2026-12-22'} → {tour?.endDate || '2026-12-23'}
             </p>
           </div>
-          <button
-            type="button"
-            onClick={() => onNavigate('map')}
-            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[10px] font-semibold shadow shrink-0"
-          >
-            <Navigation className="w-3 h-3" />
-            Map
-          </button>
         </div>
       </div>
 
@@ -460,13 +451,6 @@ export function TourDetailsView({ onNavigate, isGuestMode = false }: TourDetails
                     <Clock className="w-3.5 h-3.5 text-emerald-500" />
                     {s.distanceLabel || '—'} · {s.etaLabel || '—'}
                   </span>
-                  <button
-                    type="button"
-                    onClick={() => onNavigate('map')}
-                    className="font-semibold text-blue-600 dark:text-blue-400 hover:underline"
-                  >
-                    Open Map
-                  </button>
                 </div>
               </div>
             ))
