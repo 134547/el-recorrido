@@ -21,13 +21,27 @@ async function request<T>(method: string, url: string, body?: unknown): Promise<
   if (body !== undefined) {
     headers['Content-Type'] = 'application/json';
   }
-  const resp = await fetch(url, {
+  let resp = await fetch(url, {
     method,
     headers,
     body: body !== undefined ? JSON.stringify(body) : undefined,
   });
+  // Retry once on transient cold-start/gateway errors
+  if (resp.status === 502 || resp.status === 503 || resp.status === 504) {
+    await new Promise((r) => setTimeout(r, 800));
+    resp = await fetch(url, {
+      method,
+      headers,
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+    });
+  }
   const data = (await resp.json().catch(() => ({}))) as Record<string, unknown>;
   if (!resp.ok) {
+    if (resp.status === 404 && !data.error) {
+      throw new Error(
+        `Server not reachable on ${url} (HTTP 404). Refresh the Live Preview or republish the app to activate the backend.`,
+      );
+    }
     throw new Error(String(data.error || `Request failed (HTTP ${resp.status}) on ${url}.`));
   }
   return data as T;

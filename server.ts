@@ -278,12 +278,17 @@ async function startServer() {
   await initStoreBackend();
   ensureSeededDefaults();
   if (isTursoConfigured()) {
-    const tursoMedia = await ensureTursoMediaSchema(true);
-    if (tursoMedia.ready) {
-      console.log(`Turso media storage ready (tables: ${tursoMedia.tables.join(', ')}).`);
-    } else {
-      console.warn(`Turso media schema warning: ${tursoMedia.error || 'unknown error'}`);
-    }
+    ensureTursoMediaSchema(true)
+      .then((tursoMedia) => {
+        if (tursoMedia.ready) {
+          console.log(`Turso media storage ready (tables: ${tursoMedia.tables.join(', ')}).`);
+        } else {
+          console.warn(`Turso media schema warning: ${tursoMedia.error || 'unknown error'}`);
+        }
+      })
+      .catch((err) => {
+        console.warn('Turso media schema init error:', err instanceof Error ? err.message : String(err));
+      });
   }
 
   const app = express();
@@ -393,23 +398,29 @@ async function startServer() {
 
   // Health check
   app.get('/api/health', async (_req: Request, res: Response) => {
-    const [tursoMedia, sbStorage] = await Promise.all([
-      isTursoConfigured() ? ensureTursoMediaSchema() : Promise.resolve({ ready: false, tables: [] as string[] }),
-      isSupabaseConfigured()
-        ? supabaseCheckStorageTables()
-        : Promise.resolve({ mediaFilesTable: false, appBackupsTable: false }),
-    ]);
-    res.json({
-      ok: true,
-      service: 'tourmate-api',
-      auth: 'supabase-app-users',
-      database: getDatabaseStatus(),
-      supabase: getSupabaseConfigStatus(),
-      supabaseStorageTables: sbStorage,
-      tursoMedia: { ready: tursoMedia.ready, tables: tursoMedia.tables },
-      storage: getImageKitConfigStatus(),
-      timestamp: new Date().toISOString(),
-    });
+    try {
+      const [tursoMedia, sbStorage] = await Promise.all([
+        isTursoConfigured()
+          ? ensureTursoMediaSchema().catch(() => ({ ready: false, tables: [] as string[] }))
+          : Promise.resolve({ ready: false, tables: [] as string[] }),
+        isSupabaseConfigured()
+          ? supabaseCheckStorageTables().catch(() => ({ mediaFilesTable: false, appBackupsTable: false }))
+          : Promise.resolve({ mediaFilesTable: false, appBackupsTable: false }),
+      ]);
+      res.json({
+        ok: true,
+        service: 'tourmate-api',
+        auth: 'supabase-app-users',
+        database: getDatabaseStatus(),
+        supabase: getSupabaseConfigStatus(),
+        supabaseStorageTables: sbStorage,
+        tursoMedia: { ready: tursoMedia.ready, tables: tursoMedia.tables },
+        storage: getImageKitConfigStatus(),
+        timestamp: new Date().toISOString(),
+      });
+    } catch (err) {
+      res.status(500).json({ ok: false, error: err instanceof Error ? err.message : 'Health check failed.' });
+    }
   });
 
   // ---------------------------------------------------------
@@ -475,63 +486,68 @@ async function startServer() {
   });
 
   app.post('/api/auth/login', async (req: Request, res: Response) => {
-    const ipKey = req.ip || 'local';
-    if (!checkRateLimit(`login:${ipKey}`)) {
-      res.status(429).json({ error: 'Too many login attempts. Please try again in a few minutes.' });
-      return;
-    }
-    const parsed = loginSchema.safeParse(req.body);
-    if (!parsed.success) {
-      res.status(400).json({ error: 'Enter both username and password.' });
-      return;
-    }
-    const normUser = normalizeUsername(parsed.data.username);
-    const pass = parsed.data.password;
+    try {
+      const ipKey = req.ip || 'local';
+      if (!checkRateLimit(`login:${ipKey}`)) {
+        res.status(429).json({ error: 'Too many login attempts. Please try again in a few minutes.' });
+        return;
+      }
+      const parsed = loginSchema.safeParse(req.body);
+      if (!parsed.success) {
+        res.status(400).json({ error: 'Enter both username and password.' });
+        return;
+      }
+      const normUser = normalizeUsername(parsed.data.username);
+      const pass = parsed.data.password;
 
-    // 1. Check process.env.ADMIN_PASSWORD override first (always takes precedence for ADMIN_USERNAME)
-    if (normUser === ADMIN_USERNAME && isEnvAdminPasswordSet()) {
-      const ok = verifyPlainSecretTimingSafe(pass, process.env.ADMIN_PASSWORD!);
-      if (!ok) {
-        recordLoginAudit(req, { uid: ADMIN_UID, username: normUser, displayName: 'Super Admin', role: 'super_admin', status: 'failed', reason: 'Wrong password' });
+      // 1. Check process.env.ADMIN_PASSWORD override first (always takes precedence for ADMIN_USERNAME)
+      if (normUser === ADMIN_USERNAME && isEnvAdminPasswordSet()) {
+        const ok = verifyPlainSecretTimingSafe(pass, process.env.ADMIN_PASSWORD!);
+        if (!ok) {
+          recordLoginAudit(req, { uid: ADMIN_UID, username: normUser, displayName: 'Super Admin', role: 'super_admin', status: 'failed', reason: 'Wrong password' });
+          res.status(401).json({ error: 'Wrong username or password.' });
+          return;
+        }
+        ensureSeededDefaults();
+        const profile = getDocData(`users/${ADMIN_UID}`);
+        const displayName = String(profile?.displayName || 'Dilshad (Super Admin)');
+        const token = createSession({ uid: ADMIN_UID, username: ADMIN_USERNAME, displayName, role: 'super_admin' });
+        recordLoginAudit(req, { uid: ADMIN_UID, username: ADMIN_USERNAME, displayName, role: 'super_admin', status: 'success' });
+        res.json({ token, authSource: 'supabase', ...getUserPayload(ADMIN_UID) });
+        return;
+      }
+
+      // 2. Verify live against Supabase app_users (falls back to cache if Supabase unreachable)
+      const { cred, source } = await findCredentialLive(normUser);
+      if (!cred || !verifyPasswordHash(pass, cred.passwordSalt, cred.passwordHash)) {
+        recordLoginAudit(req, {
+          uid: cred?.uid || null,
+          username: normUser,
+          displayName: cred?.displayName || normUser,
+          role: cred?.role || 'unknown',
+          status: 'failed',
+          reason: cred ? 'Wrong password' : 'User not found',
+        });
         res.status(401).json({ error: 'Wrong username or password.' });
         return;
       }
-      ensureSeededDefaults();
-      const profile = getDocData(`users/${ADMIN_UID}`);
-      const displayName = String(profile?.displayName || 'Dilshad (Super Admin)');
-      const token = createSession({ uid: ADMIN_UID, username: ADMIN_USERNAME, displayName, role: 'super_admin' });
-      recordLoginAudit(req, { uid: ADMIN_UID, username: ADMIN_USERNAME, displayName, role: 'super_admin', status: 'success' });
-      res.json({ token, authSource: 'supabase', ...getUserPayload(ADMIN_UID) });
-      return;
-    }
-
-    // 2. Verify live against Supabase app_users (falls back to cache if Supabase unreachable)
-    const { cred, source } = await findCredentialLive(normUser);
-    if (!cred || !verifyPasswordHash(pass, cred.passwordSalt, cred.passwordHash)) {
-      recordLoginAudit(req, {
-        uid: cred?.uid || null,
-        username: normUser,
-        displayName: cred?.displayName || normUser,
-        role: cred?.role || 'unknown',
-        status: 'failed',
-        reason: cred ? 'Wrong password' : 'User not found',
+      if (cred.status === 'inactive') {
+        recordLoginAudit(req, { uid: cred.uid, username: cred.username, displayName: cred.displayName, role: cred.role, status: 'blocked', reason: 'Deactivated' });
+        res.status(403).json({ error: 'This account has been deactivated by the Super Admin.' });
+        return;
+      }
+      const token = createSession({
+        uid: cred.uid,
+        username: cred.username,
+        displayName: cred.displayName,
+        role: cred.role,
       });
-      res.status(401).json({ error: 'Wrong username or password.' });
-      return;
+      recordLoginAudit(req, { uid: cred.uid, username: cred.username, displayName: cred.displayName, role: cred.role, status: 'success' });
+      res.json({ token, authSource: source, ...getUserPayload(cred.uid) });
+    } catch (err) {
+      console.error('Login handler error:', err instanceof Error ? err.message : String(err));
+      res.status(500).json({ error: 'Login service temporarily unavailable. Please try again.' });
     }
-    if (cred.status === 'inactive') {
-      recordLoginAudit(req, { uid: cred.uid, username: cred.username, displayName: cred.displayName, role: cred.role, status: 'blocked', reason: 'Deactivated' });
-      res.status(403).json({ error: 'This account has been deactivated by the Super Admin.' });
-      return;
-    }
-    const token = createSession({
-      uid: cred.uid,
-      username: cred.username,
-      displayName: cred.displayName,
-      role: cred.role,
-    });
-    recordLoginAudit(req, { uid: cred.uid, username: cred.username, displayName: cred.displayName, role: cred.role, status: 'success' });
-    res.json({ token, authSource: source, ...getUserPayload(cred.uid) });
   });
 
   const createUserSchema = z.object({
@@ -1230,55 +1246,59 @@ async function startServer() {
       res.status(403).json({ error: 'Super Admin access required.' });
       return;
     }
-    const dbStatus = getDatabaseStatus();
-    const [sbCore, sbStorage, tursoStats, sbBackupsRes, sbMediaRes] = await Promise.all([
-      dbStatus.supabaseConfigured ? supabaseCheckTables() : Promise.resolve(null),
-      dbStatus.supabaseConfigured ? supabaseCheckStorageTables() : Promise.resolve({ mediaFilesTable: false, appBackupsTable: false }),
-      getTursoMediaStats(),
-      dbStatus.supabaseConfigured ? supabaseFetchBackups(25) : Promise.resolve({ ok: false, rows: [] }),
-      dbStatus.supabaseConfigured ? supabaseFetchMediaFiles(20) : Promise.resolve({ ok: false, rows: [] }),
-    ]);
+    try {
+      const dbStatus = getDatabaseStatus();
+      const [sbCore, sbStorage, tursoStats, sbBackupsRes, sbMediaRes] = await Promise.all([
+        dbStatus.supabaseConfigured ? supabaseCheckTables() : Promise.resolve(null),
+        dbStatus.supabaseConfigured ? supabaseCheckStorageTables() : Promise.resolve({ mediaFilesTable: false, appBackupsTable: false }),
+        getTursoMediaStats(),
+        dbStatus.supabaseConfigured ? supabaseFetchBackups(25) : Promise.resolve({ ok: false, rows: [] }),
+        dbStatus.supabaseConfigured ? supabaseFetchMediaFiles(20) : Promise.resolve({ ok: false, rows: [] }),
+      ]);
 
-    const fallbackBackups = runCollectionQuery('appBackups', [], [{ field: 'created_at', dir: 'desc' }], 25).map((r) => ({
-      id: r.id,
-      backup_type: String(r.data.backup_type || 'manual'),
-      created_by: String(r.data.created_by || 'Super Admin'),
-      record_count: Number(r.data.record_count || 0),
-      media_count: Number(r.data.media_count || 0),
-      size_bytes: Number(r.data.size_bytes || 0),
-      created_at: String(r.data.created_at || ''),
-      source: 'app_documents',
-    }));
+      const fallbackBackups = runCollectionQuery('appBackups', [], [{ field: 'created_at', dir: 'desc' }], 25).map((r) => ({
+        id: r.id,
+        backup_type: String(r.data.backup_type || 'manual'),
+        created_by: String(r.data.created_by || 'Super Admin'),
+        record_count: Number(r.data.record_count || 0),
+        media_count: Number(r.data.media_count || 0),
+        size_bytes: Number(r.data.size_bytes || 0),
+        created_at: String(r.data.created_at || ''),
+        source: 'app_documents',
+      }));
 
-    const backups = sbBackupsRes.ok
-      ? sbBackupsRes.rows.map((b) => ({ ...b, source: 'app_backups' }))
-      : fallbackBackups;
+      const backups = sbBackupsRes.ok
+        ? sbBackupsRes.rows.map((b) => ({ ...b, source: 'app_backups' }))
+        : fallbackBackups;
 
-    res.json({
-      supabase: {
-        configured: dbStatus.supabaseConfigured,
-        ready: dbStatus.supabaseReady,
-        coreCheck: sbCore,
-        mediaFilesTable: sbStorage.mediaFilesTable,
-        appBackupsTable: sbStorage.appBackupsTable,
-        indexedMediaCount: sbMediaRes.ok ? sbMediaRes.rows.length : 0,
-      },
-      turso: {
-        configured: dbStatus.tursoConfigured,
-        ready: tursoStats.ready,
-        tables: tursoStats.tables,
-        fileCount: tursoStats.fileCount,
-        totalBytes: tursoStats.totalBytes,
-        photoCount: tursoStats.photoCount,
-        videoCount: tursoStats.videoCount,
-        audioCount: tursoStats.audioCount,
-        documentCount: tursoStats.documentCount,
-        chatAttachmentCount: tursoStats.chatAttachmentCount,
-        recentFiles: tursoStats.recentFiles,
-        error: tursoStats.error,
-      },
-      backups,
-    });
+      res.json({
+        supabase: {
+          configured: dbStatus.supabaseConfigured,
+          ready: dbStatus.supabaseReady,
+          coreCheck: sbCore,
+          mediaFilesTable: sbStorage.mediaFilesTable,
+          appBackupsTable: sbStorage.appBackupsTable,
+          indexedMediaCount: sbMediaRes.ok ? sbMediaRes.rows.length : 0,
+        },
+        turso: {
+          configured: dbStatus.tursoConfigured,
+          ready: tursoStats.ready,
+          tables: tursoStats.tables,
+          fileCount: tursoStats.fileCount,
+          totalBytes: tursoStats.totalBytes,
+          photoCount: tursoStats.photoCount,
+          videoCount: tursoStats.videoCount,
+          audioCount: tursoStats.audioCount,
+          documentCount: tursoStats.documentCount,
+          chatAttachmentCount: tursoStats.chatAttachmentCount,
+          recentFiles: tursoStats.recentFiles,
+          error: tursoStats.error,
+        },
+        backups,
+      });
+    } catch (err) {
+      res.status(500).json({ error: err instanceof Error ? err.message : 'Failed to load storage overview.' });
+    }
   });
 
   app.post('/api/admin/storage/init-turso', requireAuth, async (req: AuthedRequest, res: Response) => {
@@ -1286,12 +1306,16 @@ async function startServer() {
       res.status(403).json({ error: 'Super Admin access required.' });
       return;
     }
-    const result = await ensureTursoMediaSchema(true);
-    if (!result.ready) {
-      res.status(502).json({ ok: false, error: result.error || 'Could not create Turso media tables.' });
-      return;
+    try {
+      const result = await ensureTursoMediaSchema(true);
+      if (!result.ready) {
+        res.status(502).json({ ok: false, error: result.error || 'Could not create Turso media tables.' });
+        return;
+      }
+      res.json({ ok: true, tables: result.tables });
+    } catch (err) {
+      res.status(500).json({ ok: false, error: err instanceof Error ? err.message : 'Turso init failed.' });
     }
-    res.json({ ok: true, tables: result.tables });
   });
 
   const BACKUPS_DIR = path.resolve(WORKSPACE_ROOT, 'data', 'backups');
