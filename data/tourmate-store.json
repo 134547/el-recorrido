@@ -707,6 +707,30 @@
       "display_name": "Swadique",
       "logged_in_at": "2026-12-23T23:50:23.853Z"
     },
+    "daf087873e5c54e513e2": {
+      "id": "daf087873e5c54e513e2",
+      "uid": null,
+      "role": "unknown",
+      "reason": "User not found",
+      "status": "failed",
+      "username": "wrong",
+      "ip_address": "127.0.0.1",
+      "user_agent": "curl/7.88.1",
+      "display_name": "wrong",
+      "logged_in_at": "2026-12-23T23:59:44.291Z"
+    },
+    "e3a2a850f8ae9c15898e": {
+      "id": "e3a2a850f8ae9c15898e",
+      "uid": "super-admin-dilshad",
+      "role": "super_admin",
+      "reason": "",
+      "status": "success",
+      "username": "dilshad1345",
+      "ip_address": "169.254.169.126",
+      "user_agent": "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Mobile Safari/537.36",
+      "display_name": "Dilshad Ansari",
+      "logged_in_at": "2026-12-24T00:01:19.408Z"
+    },
     "f1a5b70e0a404d190941": {
       "id": "f1a5b70e0a404d190941",
       "uid": "super-admin-dilshad",
@@ -719,8 +743,32 @@
       "display_name": "Dilshad Ansari",
       "logged_in_at": "2026-12-23T05:25:40.330Z"
     },
-    "daf087873e5c54e513e2": {
-      "id": "daf087873e5c54e513e2",
+    "c944c4bc5c64ec9ae61b": {
+      "id": "c944c4bc5c64ec9ae61b",
+      "uid": "super-admin-dilshad",
+      "username": "dilshad1345",
+      "display_name": "Super Admin",
+      "role": "super_admin",
+      "status": "failed",
+      "reason": "Wrong password",
+      "ip_address": "127.0.0.1",
+      "user_agent": "curl/7.88.1",
+      "logged_in_at": "2026-12-24T00:03:31.120Z"
+    },
+    "2b6132362596edfa7417": {
+      "id": "2b6132362596edfa7417",
+      "uid": "usr_f00e6f1e62db41abbd7e",
+      "username": "sadik",
+      "display_name": "Swadique",
+      "role": "member",
+      "status": "failed",
+      "reason": "Wrong password",
+      "ip_address": "127.0.0.1",
+      "user_agent": "curl/7.88.1",
+      "logged_in_at": "2026-12-24T00:03:31.783Z"
+    },
+    "851e94aa4daa42cb830d": {
+      "id": "851e94aa4daa42cb830d",
       "uid": null,
       "username": "wrong",
       "display_name": "wrong",
@@ -729,7 +777,79 @@
       "reason": "User not found",
       "ip_address": "127.0.0.1",
       "user_agent": "curl/7.88.1",
-      "logged_in_at": "2026-12-23T23:59:44.291Z"
+      "logged_in_at": "2026-12-24T00:03:50.492Z"
+    },
+    "82741c98d832ae77dfc5": {
+      "id": "82741c98d832ae77dfc5",
+      "uid": null,
+      "username": "wrong",
+      "display_name": "wrong",
+      "role": "unknown",
+      "status": "failed",
+      "reason": "User not found",
+      "ip_address": "127.0.0.1",
+      "user_agent": "curl/7.88.1",
+      "logged_in_at": "2026-12-24T00:04:04.652Z"
+    },
+    "d45a9c0f93811dea0ae6": {
+      "id": "d45a9c0f93811dea0ae6",
+      "uid": "super-admin-dilshad",
+      "username": "dilshad1345",
+      "display_name": "Super Admin",
+      "role": "super_admin",
+      "status": "failed",
+      "reason": "Wrong password",
+      "ip_address": "127.0.0.1",
+      "user_agent": "curl/7.88.1",
+      "logged_in_at": "2026-12-24T00:04:04.847Z"
+    },
+    "44edb00727198a0ed696": {
+      "id": "44edb00727198a0ed696",
+      "uid": null,
+      "username": "test_nonexistent_user_xyz",
+      "display_name": "test_nonexistent_user_xyz",
+      "role": "unknown",
+      "status": "failed",
+      "reason": "User not found",
+      "ip_address": "127.0.0.1",
+      "user_agent": "curl/7.88.1",
+      "logged_in_at": "2026-12-24T00:05:38.854Z"
+    },
+    "a121569bb5039c468f18": {
+      "id": "a121569bb5039c468f18",
+      "uid": null,
+      "username": "test_nonexistent_user_xyz",
+      "display_name": "test_nonexistent_user_xyz",
+      "role": "unknown",
+      "status": "failed",
+      "reason": "User not found",
+      "ip_address": "127.0.0.1",
+      "user_agent": "curl/7.88.1",
+      "logged_in_at": "2026-12-24T00:05:52.107Z"
+    },
+    "83af38eb7ea60deca0a6": {
+      "id": "83af38eb7ea60deca0a6",
+      "uid": null,
+      "username": "nonexistent_check",
+      "display_name": "nonexistent_check",
+      "role": "unknown",
+      "status": "failed",
+      "reason": "User not found",
+      "ip_address": "127.0.0.1",
+      "user_agent": "curl/7.88.1",
+      "logged_in_at": "2026-12-24T00:07:14.500Z"
+    },
+    "b33277ba9e5baf584115": {
+      "id": "b33277ba9e5baf584115",
+      "uid": "super-admin-dilshad",
+      "username": "dilshad1345",
+      "display_name": "Super Admin",
+      "role": "super_admin",
+      "status": "failed",
+      "reason": "Wrong password",
+      "ip_address": "127.0.0.1",
+      "user_agent": "curl/7.88.1",
+      "logged_in_at": "2026-12-24T00:07:14.626Z"
     }
   },
   "media": {

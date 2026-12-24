@@ -158,8 +158,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setIsAdmin(status.profile.role === 'super_admin');
         wsClient.connect(status.profile.photoURL || '');
       }
-    } catch {
-      // Stay on login screen cleanly
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : '';
+      if (msg.includes('HTTP 404')) {
+        setAuthError(msg);
+      }
     } finally {
       setAuthReady(true);
     }

@@ -21,28 +21,36 @@ async function request<T>(method: string, url: string, body?: unknown): Promise<
   if (body !== undefined) {
     headers['Content-Type'] = 'application/json';
   }
-  let resp = await fetch(url, {
+  const fetchOptions: RequestInit = {
     method,
     headers,
+    credentials: 'same-origin',
     body: body !== undefined ? JSON.stringify(body) : undefined,
-  });
+  };
+  let resp = await fetch(url, fetchOptions);
   // Retry once on transient cold-start/gateway errors
   if (resp.status === 502 || resp.status === 503 || resp.status === 504) {
     await new Promise((r) => setTimeout(r, 800));
-    resp = await fetch(url, {
-      method,
-      headers,
-      body: body !== undefined ? JSON.stringify(body) : undefined,
-    });
+    resp = await fetch(url, fetchOptions);
   }
-  const data = (await resp.json().catch(() => ({}))) as Record<string, unknown>;
+  const contentType = resp.headers.get('content-type') || '';
+  const data = contentType.includes('application/json')
+    ? ((await resp.json().catch(() => ({}))) as Record<string, unknown>)
+    : ({} as Record<string, unknown>);
   if (!resp.ok) {
     if (resp.status === 404 && !data.error) {
+      const host = typeof window !== 'undefined' ? window.location.host : 'current host';
       throw new Error(
-        `Server not reachable on ${url} (HTTP 404). Refresh the Live Preview or republish the app to activate the backend.`,
+        `Backend API not reachable on ${host}${url} (HTTP 404). Open the active Live Preview URL or republish the full-stack app.`,
       );
     }
     throw new Error(String(data.error || `Request failed (HTTP ${resp.status}) on ${url}.`));
+  }
+  if (!contentType.includes('application/json')) {
+    const host = typeof window !== 'undefined' ? window.location.host : 'current host';
+    throw new Error(
+      `Unexpected response from ${host}${url} (expected JSON). Refresh the page to restore your preview session.`,
+    );
   }
   return data as T;
 }
