@@ -17,6 +17,7 @@ import {
   supabaseUpsertDocumentsBatch,
   supabaseDeleteDocument,
   supabaseFetchActiveSessions,
+  supabaseFetchSessionByHash,
   supabaseUpsertSession,
   supabaseDeleteSession,
   supabaseDeleteSessionsForUser,
@@ -25,15 +26,22 @@ import {
   type SupabaseUserRow,
 } from './supabaseDb.ts';
 
-const DATA_DIR = path.resolve(process.cwd(), 'data');
+const IS_VERCEL = Boolean(process.env.VERCEL);
+const DATA_DIR = IS_VERCEL
+  ? path.resolve('/tmp', 'tourmate-data')
+  : path.resolve(process.cwd(), 'data');
 const CREDENTIALS_FILE = path.resolve(DATA_DIR, 'credentials.json');
 const STORE_FILE = path.resolve(DATA_DIR, 'tourmate-store.json');
 
 export const ADMIN_USERNAME = (process.env.ADMIN_USERNAME || 'dilshad1345').trim().toLowerCase();
 export const ADMIN_UID = 'super-admin-dilshad';
 
-if (!fs.existsSync(DATA_DIR)) {
-  fs.mkdirSync(DATA_DIR, { recursive: true, mode: 0o700 });
+try {
+  if (!fs.existsSync(DATA_DIR)) {
+    fs.mkdirSync(DATA_DIR, { recursive: true, mode: 0o700 });
+  }
+} catch {
+  // Ignore on read-only serverless filesystems; Supabase/Turso hold authoritative state
 }
 
 export interface CredentialRecord {
@@ -138,9 +146,17 @@ function hashToken(token: string): string {
 }
 
 function atomicWriteJson(filePath: string, data: unknown): void {
-  const tmp = `${filePath}.${process.pid}.${Date.now()}.tmp`;
-  fs.writeFileSync(tmp, JSON.stringify(data, null, 2), { encoding: 'utf8', mode: 0o600 });
-  fs.renameSync(tmp, filePath);
+  try {
+    const dir = path.dirname(filePath);
+    if (!fs.existsSync(dir)) {
+      fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
+    }
+    const tmp = `${filePath}.${process.pid}.${Date.now()}.tmp`;
+    fs.writeFileSync(tmp, JSON.stringify(data, null, 2), { encoding: 'utf8', mode: 0o600 });
+    fs.renameSync(tmp, filePath);
+  } catch {
+    // Skip disk cache errors in serverless/read-only runtimes
+  }
 }
 
 // ---------------------------------------------------------
@@ -397,6 +413,59 @@ export function createSession(rec: {
   return rawToken;
 }
 
+export async function createSessionAsync(rec: {
+  uid: string;
+  username: string;
+  displayName: string;
+  role: 'super_admin' | 'member' | 'guest';
+}): Promise<string> {
+  const rawToken = crypto.randomBytes(32).toString('base64url');
+  const th = hashToken(rawToken);
+  const now = Date.now();
+  const sess: SessionRecord = {
+    tokenHash: th,
+    uid: rec.uid,
+    username: rec.username,
+    displayName: rec.displayName,
+    role: rec.role,
+    isAdmin: rec.role === 'super_admin',
+    createdAt: now,
+    expiresAt: now + SESSION_TTL_MS,
+  };
+  sessions.set(th, sess);
+
+  if (isSupabaseConfigured() && supabaseReady) {
+    try {
+      if (sess.uid === ADMIN_UID) {
+        await ensureAdminUserInSupabase();
+      }
+      await supabaseUpsertSession({
+        token_hash: sess.tokenHash,
+        uid: sess.uid,
+        username: sess.username,
+        display_name: sess.displayName,
+        role: sess.role,
+        is_admin: sess.isAdmin,
+        created_at: new Date(sess.createdAt).toISOString(),
+        expires_at: new Date(sess.expiresAt).toISOString(),
+      });
+    } catch (err) {
+      console.error('Supabase session persist error:', err instanceof Error ? err.message : String(err));
+    }
+  }
+
+  runBgTurso(async () => {
+    const db = getDb();
+    await db.execute({
+      sql: `INSERT OR REPLACE INTO tm_sessions (token_hash, uid, username, display_name, role, is_admin, created_at, expires_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      args: [sess.tokenHash, sess.uid, sess.username, sess.displayName, sess.role, sess.isAdmin ? 1 : 0, sess.createdAt, sess.expiresAt],
+    });
+  });
+
+  return rawToken;
+}
+
 export function verifySessionHeader(authHeader?: string): SessionRecord | null {
   if (!authHeader || !authHeader.startsWith('Bearer ')) return null;
   const rawToken = authHeader.slice(7).trim();
@@ -413,6 +482,36 @@ export function verifySessionHeader(authHeader?: string): SessionRecord | null {
     return null;
   }
   return sess;
+}
+
+export async function verifySessionHeaderLive(authHeader?: string): Promise<SessionRecord | null> {
+  const local = verifySessionHeader(authHeader);
+  if (local) return local;
+  if (!authHeader || !authHeader.startsWith('Bearer ')) return null;
+  const rawToken = authHeader.slice(7).trim();
+  if (!rawToken || !isSupabaseConfigured() || !supabaseReady) return null;
+  const th = hashToken(rawToken);
+  try {
+    const row = await supabaseFetchSessionByHash(th, new Date().toISOString());
+    if (!row) return null;
+    const expMs = new Date(row.expires_at).getTime();
+    const crMs = new Date(row.created_at).getTime();
+    if (!Number.isFinite(expMs) || expMs <= Date.now()) return null;
+    const sess: SessionRecord = {
+      tokenHash: row.token_hash,
+      uid: row.uid,
+      username: row.username,
+      displayName: row.display_name,
+      role: row.role || 'member',
+      isAdmin: Boolean(row.is_admin),
+      createdAt: Number.isFinite(crMs) ? crMs : Date.now(),
+      expiresAt: expMs,
+    };
+    sessions.set(th, sess);
+    return sess;
+  } catch {
+    return null;
+  }
 }
 
 export function revokeSessionHeader(authHeader?: string): void {

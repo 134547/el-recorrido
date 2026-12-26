@@ -691,7 +691,7 @@ export function GalleryView({ isPublicMode = false, onRequestLogin, initialPhoto
 
       {/* Toast & Error */}
       {toast && (
-        <div className="fixed bottom-16 left-1/2 -translate-x-1/2 z-50 px-3 py-1.5 rounded-lg bg-slate-900 text-white text-[11px] font-medium shadow-lg flex items-center gap-1.5 whitespace-nowrap">
+        <div className="fixed bottom-16 lg:bottom-6 left-1/2 -translate-x-1/2 z-50 px-3 py-1.5 rounded-lg bg-slate-900 text-white text-[11px] font-medium shadow-lg flex items-center gap-1.5 whitespace-nowrap">
           <Check className="w-3.5 h-3.5 text-emerald-400" />
           {toast}
         </div>
@@ -1056,9 +1056,9 @@ export function GalleryView({ isPublicMode = false, onRequestLogin, initialPhoto
           </div>
         </div>
       ) : loading ? (
-        <div className="grid grid-cols-5 gap-1">
-          {Array.from({ length: 20 }).map((_, i) => (
-            <div key={i} className="aspect-square rounded-md bg-slate-200/70 dark:bg-slate-800/70 animate-pulse" />
+        <div className="grid grid-cols-5 md:grid-cols-6 lg:grid-cols-7 xl:grid-cols-8 gap-1 sm:gap-1.5 lg:gap-2">
+          {Array.from({ length: 24 }).map((_, i) => (
+            <div key={i} className="aspect-square rounded-md lg:rounded-lg bg-slate-200/70 dark:bg-slate-800/70 animate-pulse" />
           ))}
         </div>
       ) : filteredMedia.length === 0 ? (
@@ -1082,14 +1082,14 @@ export function GalleryView({ isPublicMode = false, onRequestLogin, initialPhoto
           )}
         </div>
       ) : (
-        <div className="space-y-2.5">
-          <div className="grid grid-cols-5 gap-1">
+        <div className="space-y-3">
+          <div className="grid grid-cols-5 md:grid-cols-6 lg:grid-cols-7 xl:grid-cols-8 gap-1 sm:gap-1.5 lg:gap-2">
             {filteredMedia.map((item) => {
               const selected = selectedIds.has(item.id);
               return (
                 <div
                   key={item.id}
-                  className={`group relative aspect-square rounded-md overflow-hidden bg-slate-100 dark:bg-slate-800 border transition-colors ${
+                  className={`group relative aspect-square rounded-md lg:rounded-lg overflow-hidden bg-slate-100 dark:bg-slate-800 border transition-colors ${
                     selected
                       ? 'border-emerald-500 ring-2 ring-emerald-500/60'
                       : 'border-slate-200/50 dark:border-slate-800'
@@ -1166,9 +1166,9 @@ export function GalleryView({ isPublicMode = false, onRequestLogin, initialPhoto
 
       {/* Full-Screen Lightbox Viewer */}
       {activeLightboxItem && (
-        <div className="fixed inset-0 z-50 bg-slate-950/95 backdrop-blur-md flex flex-col">
+        <div className="fixed inset-0 z-50 bg-slate-950/95 backdrop-blur-md flex flex-col lg:flex-row">
           {/* Image Stage */}
-          <div className="flex-1 relative flex items-center justify-center p-3 min-h-0">
+          <div className="flex-1 relative flex items-center justify-center p-3 lg:p-6 min-h-0">
             <div className="absolute top-4 inset-x-4 flex items-center justify-between z-10">
               <div className="text-white/90 text-xs font-medium tabular-nums">
                 {filteredMedia.findIndex((m) => m.id === activeLightboxItem.id) + 1} / {filteredMedia.length}
@@ -1238,19 +1238,19 @@ export function GalleryView({ isPublicMode = false, onRequestLogin, initialPhoto
                 src={activeLightboxItem.url}
                 controls
                 autoPlay
-                className="max-h-[58vh] max-w-full rounded-xl shadow-2xl"
+                className="max-h-[58vh] lg:max-h-[88vh] max-w-full rounded-xl shadow-2xl"
               />
             ) : (
               <SafeMediaImage
                 src={activeLightboxItem.url}
                 alt={activeLightboxItem.title || 'Photo'}
-                className="max-h-[58vh] max-w-full object-contain rounded-xl shadow-2xl"
+                className="max-h-[58vh] lg:max-h-[88vh] max-w-full object-contain rounded-xl shadow-2xl"
               />
             )}
           </div>
 
-          {/* Compact Bottom Info, Download & Actions Drawer */}
-          <aside className="w-full bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 flex flex-col max-h-[42vh]">
+          {/* Info, Download & Actions Drawer (bottom on mobile, side panel on desktop) */}
+          <aside className="w-full lg:w-96 lg:shrink-0 bg-white dark:bg-slate-900 border-t lg:border-t-0 lg:border-l border-slate-200 dark:border-slate-800 flex flex-col max-h-[42vh] lg:max-h-full lg:h-full">
             <div className="p-4 border-b border-slate-200 dark:border-slate-800 flex items-center gap-3">
               <UserAvatar src={activeLightboxItem.uploaderPhoto} name={activeLightboxItem.uploaderName} size="md" />
               <div className="min-w-0 flex-1">

@@ -18,9 +18,11 @@ class TourMateSocketClient {
   private active = false;
   private currentPhotoURL = '';
   private activeToken: string | null = null;
+  private failedAttempts = 0;
 
   connect(photoURL?: string) {
     this.active = true;
+    this.failedAttempts = 0;
     if (photoURL !== undefined) this.currentPhotoURL = photoURL;
     const token = getSessionToken();
     if (!token) return;
@@ -47,6 +49,7 @@ class TourMateSocketClient {
       this.ws = ws;
 
       ws.onopen = () => {
+        this.failedAttempts = 0;
         const latestToken = getSessionToken();
         if (latestToken && ws.readyState === WebSocket.OPEN) {
           ws.send(JSON.stringify({ type: 'auth', token: latestToken, photoURL: this.currentPhotoURL }));
@@ -65,9 +68,10 @@ class TourMateSocketClient {
       ws.onclose = () => {
         this.ws = null;
         this.activeToken = null;
-        if (this.active && getSessionToken()) {
+        if (this.active && getSessionToken() && this.failedAttempts < 3) {
+          this.failedAttempts += 1;
           if (this.reconnectTimer) clearTimeout(this.reconnectTimer);
-          this.reconnectTimer = setTimeout(() => this.openSocket(), 3500);
+          this.reconnectTimer = setTimeout(() => this.openSocket(), 3500 * this.failedAttempts);
         }
       };
 
@@ -75,7 +79,7 @@ class TourMateSocketClient {
         ws.close();
       };
     } catch {
-      // Retry later
+      this.failedAttempts += 1;
     }
   }
 

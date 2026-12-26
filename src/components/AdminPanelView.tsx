@@ -510,7 +510,7 @@ export function AdminPanelView() {
   return (
     <div className="space-y-3 pb-6">
       {toast && (
-        <div className="fixed bottom-16 left-1/2 -translate-x-1/2 z-50 px-3 py-1.5 rounded-lg bg-slate-900 dark:bg-emerald-600 text-white text-[11px] font-medium shadow-lg flex items-center gap-1.5 whitespace-nowrap">
+        <div className="fixed bottom-16 lg:bottom-6 left-1/2 -translate-x-1/2 z-50 px-3 py-1.5 rounded-lg bg-slate-900 dark:bg-emerald-600 text-white text-[11px] font-medium shadow-lg flex items-center gap-1.5 whitespace-nowrap">
           <Check className="w-3.5 h-3.5 text-emerald-400 dark:text-white" />
           {toast}
         </div>

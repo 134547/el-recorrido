@@ -4,8 +4,7 @@ import http from 'http';
 import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
-import { WebSocketServer, WebSocket } from 'ws';
-import { createServer as createViteServer } from 'vite';
+import { WebSocketServer, type WebSocket } from 'ws';
 import { GoogleGenAI } from '@google/genai';
 import JSZip from 'jszip';
 import { z } from 'zod';
@@ -27,7 +26,9 @@ import {
   findCredentialByUsername,
   findCredentialLive,
   createSession,
+  createSessionAsync,
   verifySessionHeader,
+  verifySessionHeaderLive,
   revokeSessionHeader,
   revokeSessionsForUser,
   splitDocPath,
@@ -84,14 +85,21 @@ import {
   getTursoMediaStats,
 } from './server/tursoDb.ts';
 
+const IS_VERCEL = Boolean(process.env.VERCEL);
 const PORT = Number(process.env.PORT) || 3000;
 const WORKSPACE_ROOT = process.cwd();
 const ASSETS_IMAGES_DIR = path.resolve(WORKSPACE_ROOT, 'src', 'assets', 'images');
-const UPLOADS_DIR = path.resolve(WORKSPACE_ROOT, 'uploads');
+const UPLOADS_DIR = IS_VERCEL
+  ? path.resolve('/tmp', 'tourmate-uploads')
+  : path.resolve(WORKSPACE_ROOT, 'uploads');
 const UPLOAD_INDEX_FILE = path.resolve(UPLOADS_DIR, '.index.json');
 
-if (!fs.existsSync(UPLOADS_DIR)) {
-  fs.mkdirSync(UPLOADS_DIR, { recursive: true });
+try {
+  if (!fs.existsSync(UPLOADS_DIR)) {
+    fs.mkdirSync(UPLOADS_DIR, { recursive: true });
+  }
+} catch {
+  // Ignore on read-only serverless runtimes; Turso stores uploaded binary media
 }
 
 // Initialize server-side Gemini client
@@ -122,21 +130,32 @@ function readUploadIndex(): Record<string, UploadRecord> {
 }
 
 function writeUploadIndex(index: Record<string, UploadRecord>): void {
-  fs.writeFileSync(UPLOAD_INDEX_FILE, JSON.stringify(index, null, 2), 'utf8');
+  try {
+    if (!fs.existsSync(UPLOADS_DIR)) {
+      fs.mkdirSync(UPLOADS_DIR, { recursive: true });
+    }
+    fs.writeFileSync(UPLOAD_INDEX_FILE, JSON.stringify(index, null, 2), 'utf8');
+  } catch {
+    // Ignore on read-only serverless runtimes
+  }
 }
 
 interface AuthedRequest extends Request {
   user?: SessionRecord;
 }
 
-function requireAuth(req: AuthedRequest, res: Response, next: NextFunction): void {
-  const sess = verifySessionHeader(req.headers.authorization);
-  if (!sess) {
+async function requireAuth(req: AuthedRequest, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const sess = await verifySessionHeaderLive(req.headers.authorization);
+    if (!sess) {
+      res.status(401).json({ error: 'Please sign in with your username and password.' });
+      return;
+    }
+    req.user = sess;
+    next();
+  } catch {
     res.status(401).json({ error: 'Please sign in with your username and password.' });
-    return;
   }
-  req.user = sess;
-  next();
 }
 
 // Simple in-memory rate limiter for auth endpoints (anti brute-force)
@@ -274,7 +293,11 @@ function getUserPayload(uid: string) {
   return { profile, privateInfo };
 }
 
-async function startServer() {
+async function buildExpressApp(withWebSockets: boolean): Promise<{
+  app: express.Express;
+  server: http.Server | null;
+  wss: WebSocketServer | null;
+}> {
   await initStoreBackend();
   ensureSeededDefaults();
   if (isTursoConfigured()) {
@@ -295,8 +318,8 @@ async function startServer() {
   app.set('trust proxy', 1);
   app.use(express.json({ limit: '40mb' }));
 
-  const server = http.createServer(app);
-  const wss = new WebSocketServer({ server, path: '/ws' });
+  const server = withWebSockets ? http.createServer(app) : null;
+  const wss = server ? new WebSocketServer({ server, path: '/ws' }) : null;
 
   interface WsClientMeta {
     ws: WebSocket;
@@ -309,9 +332,10 @@ async function startServer() {
   const socketMeta = new WeakMap<WebSocket, WsClientMeta>();
 
   function broadcastAll(payload: Record<string, unknown>, excludeWs?: WebSocket) {
+    if (!wss) return;
     const raw = JSON.stringify(payload);
     wss.clients.forEach((client) => {
-      if (client.readyState === WebSocket.OPEN && client !== excludeWs) {
+      if (client.readyState === 1 && client !== excludeWs) {
         if (socketMeta.get(client)?.verified) {
           client.send(raw);
         }
@@ -426,17 +450,21 @@ async function startServer() {
   // ---------------------------------------------------------
   // Username + Password Authentication Endpoints
   // ---------------------------------------------------------
-  app.get('/api/auth/status', (req: Request, res: Response) => {
-    const sess = verifySessionHeader(req.headers.authorization);
-    res.json({
-      adminUsername: ADMIN_USERNAME,
-      adminClaimed: isAdminClaimed(),
-      envAdminConfigured: isEnvAdminPasswordSet(),
-      database: getDatabaseStatus(),
-      storage: getImageKitConfigStatus(),
-      authenticated: Boolean(sess),
-      ...(sess ? getUserPayload(sess.uid) : {}),
-    });
+  app.get('/api/auth/status', async (req: Request, res: Response) => {
+    try {
+      const sess = await verifySessionHeaderLive(req.headers.authorization);
+      res.json({
+        adminUsername: ADMIN_USERNAME,
+        adminClaimed: isAdminClaimed(),
+        envAdminConfigured: isEnvAdminPasswordSet(),
+        database: getDatabaseStatus(),
+        storage: getImageKitConfigStatus(),
+        authenticated: Boolean(sess),
+        ...(sess ? getUserPayload(sess.uid) : {}),
+      });
+    } catch (err) {
+      res.status(500).json({ error: err instanceof Error ? err.message : 'Status check failed.' });
+    }
   });
 
   const setupAdminSchema = z.object({
@@ -445,7 +473,7 @@ async function startServer() {
   });
 
   // One-time Super Admin password claim (locks itself immediately once claimed or when ADMIN_PASSWORD env is set)
-  app.post('/api/auth/setup-admin', (req: Request, res: Response) => {
+  app.post('/api/auth/setup-admin', async (req: Request, res: Response) => {
     if (isAdminClaimed()) {
       res.status(409).json({ error: 'Super Admin password is already set. Please login with username and password.' });
       return;
@@ -475,7 +503,7 @@ async function startServer() {
     updateDocData(`users/${ADMIN_UID}`, { displayName, username: ADMIN_USERNAME, role: 'super_admin', status: 'active', updatedAt: now });
     syncCredToSupabase(ADMIN_UID);
 
-    const token = createSession({ uid: ADMIN_UID, username: ADMIN_USERNAME, displayName, role: 'super_admin' });
+    const token = await createSessionAsync({ uid: ADMIN_UID, username: ADMIN_USERNAME, displayName, role: 'super_admin' });
     recordLoginAudit(req, { uid: ADMIN_UID, username: ADMIN_USERNAME, displayName, role: 'super_admin', status: 'success', reason: 'Admin setup' });
     res.status(201).json({ token, ...getUserPayload(ADMIN_UID) });
   });
@@ -511,7 +539,7 @@ async function startServer() {
         ensureSeededDefaults();
         const profile = getDocData(`users/${ADMIN_UID}`);
         const displayName = String(profile?.displayName || 'Dilshad (Super Admin)');
-        const token = createSession({ uid: ADMIN_UID, username: ADMIN_USERNAME, displayName, role: 'super_admin' });
+        const token = await createSessionAsync({ uid: ADMIN_UID, username: ADMIN_USERNAME, displayName, role: 'super_admin' });
         recordLoginAudit(req, { uid: ADMIN_UID, username: ADMIN_USERNAME, displayName, role: 'super_admin', status: 'success' });
         res.json({ token, authSource: 'supabase', ...getUserPayload(ADMIN_UID) });
         return;
@@ -536,7 +564,7 @@ async function startServer() {
         res.status(403).json({ error: 'This account has been deactivated by the Super Admin.' });
         return;
       }
-      const token = createSession({
+      const token = await createSessionAsync({
         uid: cred.uid,
         username: cred.username,
         displayName: cred.displayName,
@@ -1318,9 +1346,15 @@ async function startServer() {
     }
   });
 
-  const BACKUPS_DIR = path.resolve(WORKSPACE_ROOT, 'data', 'backups');
-  if (!fs.existsSync(BACKUPS_DIR)) {
-    fs.mkdirSync(BACKUPS_DIR, { recursive: true, mode: 0o700 });
+  const BACKUPS_DIR = IS_VERCEL
+    ? path.resolve('/tmp', 'tourmate-data', 'backups')
+    : path.resolve(WORKSPACE_ROOT, 'data', 'backups');
+  try {
+    if (!fs.existsSync(BACKUPS_DIR)) {
+      fs.mkdirSync(BACKUPS_DIR, { recursive: true, mode: 0o700 });
+    }
+  } catch {
+    // Ignore on read-only serverless runtimes; backups are saved in Supabase app_backups
   }
 
   async function createSupabaseSnapshotBackup(
@@ -1357,10 +1391,17 @@ async function startServer() {
     const rawJson = JSON.stringify(payload);
     const sizeBytes = Buffer.byteLength(rawJson, 'utf8');
 
-    // Save local safety copy
-    const localFile = path.resolve(BACKUPS_DIR, `${id}.json`);
-    if (isSafeResolvedPath(localFile, BACKUPS_DIR)) {
-      fs.writeFileSync(localFile, rawJson, { encoding: 'utf8', mode: 0o600 });
+    // Save local safety copy (best-effort on serverless)
+    try {
+      const localFile = path.resolve(BACKUPS_DIR, `${id}.json`);
+      if (isSafeResolvedPath(localFile, BACKUPS_DIR)) {
+        if (!fs.existsSync(BACKUPS_DIR)) {
+          fs.mkdirSync(BACKUPS_DIR, { recursive: true, mode: 0o700 });
+        }
+        fs.writeFileSync(localFile, rawJson, { encoding: 'utf8', mode: 0o600 });
+      }
+    } catch {
+      // Supabase app_backups holds the durable copy
     }
 
     // Save in Supabase app_backups table (with app_documents fallback if SQL update hasn't been run yet)
@@ -2064,69 +2105,91 @@ ${roster || 'None enrolled yet.'}`;
   });
 
   // WebSocket handling (authenticated via server session Bearer token)
-  wss.on('connection', (ws) => {
-    const authTimeout = setTimeout(() => {
-      if (!socketMeta.get(ws)?.verified) ws.close(4001, 'Auth required');
-    }, 10000);
+  if (wss) {
+    wss.on('connection', (ws) => {
+      const authTimeout = setTimeout(() => {
+        if (!socketMeta.get(ws)?.verified) ws.close(4001, 'Auth required');
+      }, 10000);
 
-    ws.on('message', (data) => {
-      try {
-        const msg = JSON.parse(String(data)) as Record<string, unknown>;
-        if (msg.type === 'auth') {
-          const token = typeof msg.token === 'string' ? msg.token : '';
-          const user = verifySessionHeader(token ? `Bearer ${token}` : undefined);
-          if (!user) {
-            ws.send(JSON.stringify({ type: 'auth_error', message: 'Invalid session' }));
-            ws.close(4003, 'Invalid token');
+      ws.on('message', (data) => {
+        try {
+          const msg = JSON.parse(String(data)) as Record<string, unknown>;
+          if (msg.type === 'auth') {
+            const token = typeof msg.token === 'string' ? msg.token : '';
+            const user = verifySessionHeader(token ? `Bearer ${token}` : undefined);
+            if (!user) {
+              ws.send(JSON.stringify({ type: 'auth_error', message: 'Invalid session' }));
+              ws.close(4003, 'Invalid token');
+              return;
+            }
+            clearTimeout(authTimeout);
+            const meta: WsClientMeta = {
+              ws,
+              uid: user.uid,
+              name: user.displayName,
+              photoURL: typeof msg.photoURL === 'string' ? msg.photoURL : '',
+              verified: true,
+            };
+            socketMeta.set(ws, meta);
+            if (!clients.has(user.uid)) clients.set(user.uid, new Set());
+            clients.get(user.uid)!.add(meta);
+            ws.send(JSON.stringify({ type: 'auth_ok', uid: user.uid, onlineUids: Array.from(clients.keys()) }));
+            broadcastPresence();
             return;
           }
-          clearTimeout(authTimeout);
-          const meta: WsClientMeta = {
-            ws,
-            uid: user.uid,
-            name: user.displayName,
-            photoURL: typeof msg.photoURL === 'string' ? msg.photoURL : '',
-            verified: true,
-          };
-          socketMeta.set(ws, meta);
-          if (!clients.has(user.uid)) clients.set(user.uid, new Set());
-          clients.get(user.uid)!.add(meta);
-          ws.send(JSON.stringify({ type: 'auth_ok', uid: user.uid, onlineUids: Array.from(clients.keys()) }));
-          broadcastPresence();
-          return;
+          const meta = socketMeta.get(ws);
+          if (!meta?.verified) return;
+          if (msg.type === 'typing') {
+            broadcastAll({ type: 'typing', roomType: msg.roomType, roomId: msg.roomId, uid: meta.uid, name: meta.name, isTyping: Boolean(msg.isTyping) }, ws);
+          } else if (msg.type === 'location_ping' && typeof msg.lat === 'number' && typeof msg.lng === 'number') {
+            broadcastAll({ type: 'location_ping', uid: meta.uid, name: meta.name, lat: msg.lat, lng: msg.lng, sharingEnabled: Boolean(msg.sharingEnabled) }, ws);
+          }
+        } catch {
+          // Ignore malformed payloads
         }
-        const meta = socketMeta.get(ws);
-        if (!meta?.verified) return;
-        if (msg.type === 'typing') {
-          broadcastAll({ type: 'typing', roomType: msg.roomType, roomId: msg.roomId, uid: meta.uid, name: meta.name, isTyping: Boolean(msg.isTyping) }, ws);
-        } else if (msg.type === 'location_ping' && typeof msg.lat === 'number' && typeof msg.lng === 'number') {
-          broadcastAll({ type: 'location_ping', uid: meta.uid, name: meta.name, lat: msg.lat, lng: msg.lng, sharingEnabled: Boolean(msg.sharingEnabled) }, ws);
-        }
-      } catch {
-        // Ignore malformed payloads
-      }
-    });
+      });
 
-    ws.on('close', () => {
-      clearTimeout(authTimeout);
-      const meta = socketMeta.get(ws);
-      if (meta) {
-        const set = clients.get(meta.uid);
-        if (set) {
-          set.delete(meta);
-          if (set.size === 0) clients.delete(meta.uid);
+      ws.on('close', () => {
+        clearTimeout(authTimeout);
+        const meta = socketMeta.get(ws);
+        if (meta) {
+          const set = clients.get(meta.uid);
+          if (set) {
+            set.delete(meta);
+            if (set.size === 0) clients.delete(meta.uid);
+          }
+          broadcastPresence();
         }
-        broadcastPresence();
-      }
+      });
     });
-  });
+  }
 
   // Explicit JSON 404 handler for unknown /api/* routes (never fall through to HTML)
   app.all('/api/*', (req: Request, res: Response) => {
     res.status(404).json({ error: `API route not found: ${req.method} ${req.path}` });
   });
 
-  if (process.env.NODE_ENV !== 'production') {
+  return { app, server, wss };
+}
+
+let vercelAppPromise: Promise<express.Express> | null = null;
+export async function createVercelApp(): Promise<express.Express> {
+  if (!vercelAppPromise) {
+    vercelAppPromise = buildExpressApp(false)
+      .then(({ app }) => app)
+      .catch((err) => {
+        vercelAppPromise = null;
+        throw err;
+      });
+  }
+  return vercelAppPromise;
+}
+
+async function startServer() {
+  const { app, server } = await buildExpressApp(true);
+
+  if (process.env.NODE_ENV !== 'production' && !IS_VERCEL) {
+    const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
       server: { middlewareMode: true, hmr: false, ws: false },
       appType: 'spa',
@@ -2163,12 +2226,19 @@ ${roster || 'None enrolled yet.'}`;
     });
   }
 
-  server.listen(PORT, '0.0.0.0', () => {
+  server!.listen(PORT, '0.0.0.0', () => {
     console.log(`TourMate server running on http://localhost:${PORT} (Admin: ${ADMIN_USERNAME}, env password: ${isEnvAdminPasswordSet() ? 'set' : 'first-run setup'})`);
   });
 }
 
-startServer().catch((err) => {
-  console.error('Fatal server startup error:', err);
-  process.exit(1);
-});
+const isMainExecution =
+  !IS_VERCEL &&
+  typeof process.argv[1] === 'string' &&
+  (process.argv[1].endsWith('server.ts') || process.argv[1].endsWith('server.js'));
+
+if (isMainExecution) {
+  startServer().catch((err) => {
+    console.error('Fatal server startup error:', err);
+    process.exit(1);
+  });
+}

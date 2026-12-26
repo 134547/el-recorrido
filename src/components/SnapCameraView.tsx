@@ -1072,9 +1072,9 @@ export function SnapCameraView({
   const formatTimer = (sec: number) => `0:${String(sec).padStart(2, '0')}`;
 
   return (
-    <div className="space-y-2 pb-4">
+    <div className="w-full max-w-[540px] mx-auto space-y-2 pb-4">
       {toast && (
-        <div className="fixed bottom-16 left-1/2 -translate-x-1/2 z-50 px-3 py-1.5 rounded-lg bg-slate-900 dark:bg-emerald-600 text-white text-[11px] font-semibold shadow-lg flex items-center gap-1.5 whitespace-nowrap">
+        <div className="fixed bottom-16 lg:bottom-6 left-1/2 -translate-x-1/2 z-50 px-3 py-1.5 rounded-lg bg-slate-900 dark:bg-emerald-600 text-white text-[11px] font-semibold shadow-lg flex items-center gap-1.5 whitespace-nowrap">
           <Check className="w-3.5 h-3.5 text-emerald-400 dark:text-white" />
           {toast}
         </div>

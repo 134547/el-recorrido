@@ -701,15 +701,15 @@ export function ChatView({ mode }: ChatViewProps) {
   const typingNames = Object.values(typingUsers);
 
   return (
-    <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden flex flex-col h-[calc(100vh-116px)] min-h-[460px]">
+    <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl lg:rounded-2xl overflow-hidden flex flex-col lg:flex-row h-[calc(100vh-116px)] lg:h-[calc(100vh-100px)] min-h-[460px]">
       {toast && (
-        <div className="fixed bottom-16 left-1/2 -translate-x-1/2 z-50 px-3 py-1.5 rounded-lg bg-slate-900 text-white text-[11px] font-medium shadow-lg whitespace-nowrap">
+        <div className="fixed bottom-16 lg:bottom-6 left-1/2 -translate-x-1/2 z-50 px-3 py-1.5 rounded-lg bg-slate-900 text-white text-[11px] font-medium shadow-lg whitespace-nowrap">
           {toast}
         </div>
       )}
 
-      {/* Conversations / Groups List (hidden when inside a chat room) */}
-      <aside className={`${showMobileList ? 'flex' : 'hidden'} w-full flex-1 flex-col min-h-0`}>
+      {/* Conversations / Groups List (toggle on mobile, fixed sidebar on desktop) */}
+      <aside className={`${showMobileList ? 'flex' : 'hidden'} lg:flex w-full lg:w-80 xl:w-96 lg:flex-none lg:border-r lg:border-slate-200 lg:dark:border-slate-800 flex-1 flex-col min-h-0`}>
         <div className="px-3 py-2.5 border-b border-slate-200 dark:border-slate-800 space-y-2">
           <div className="flex items-center justify-between gap-2">
             <h2 className="font-display font-bold text-sm leading-tight">
@@ -877,27 +877,27 @@ export function ChatView({ mode }: ChatViewProps) {
         </div>
       </aside>
 
-      {/* Main Conversation Pane (full-width when room is open) */}
-      <section className={`${showMobileList ? 'hidden' : 'flex'} w-full flex-1 flex-col min-w-0 min-h-0`}>
+      {/* Main Conversation Pane (full-width on mobile, beside list on desktop) */}
+      <section className={`${showMobileList ? 'hidden' : 'flex'} lg:flex w-full flex-1 flex-col min-w-0 min-h-0`}>
         {!selectedRoomId ? (
           <div className="flex-1 flex flex-col items-center justify-center p-6 text-center text-slate-500">
-            <MessageCircle className="w-9 h-9 text-slate-300 dark:text-slate-700 mb-2" />
-            <h3 className="font-display font-semibold text-xs text-slate-800 dark:text-slate-200">
+            <MessageCircle className="w-10 h-10 text-slate-300 dark:text-slate-700 mb-2" />
+            <h3 className="font-display font-semibold text-sm text-slate-800 dark:text-slate-200">
               Select a {mode === 'dm' ? 'chat' : 'group'} to open
             </h3>
           </div>
         ) : (
           <>
-            {/* Compact Room Top Bar */}
-            <header className="px-2 py-1.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-1.5 shrink-0">
-              <div className="flex items-center gap-1.5 min-w-0">
+            {/* Room Top Bar */}
+            <header className="px-2.5 lg:px-4 py-1.5 lg:py-2.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-1.5 shrink-0">
+              <div className="flex items-center gap-1.5 lg:gap-2.5 min-w-0">
                 <button
                   type="button"
                   onClick={() => {
                     setShowMobileList(true);
                     setSelectedRoomId(null);
                   }}
-                  className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 shrink-0"
+                  className="lg:hidden p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 shrink-0"
                   aria-label="Back to list"
                 >
                   <ArrowLeft className="w-4 h-4" />
@@ -1080,7 +1080,7 @@ export function ChatView({ mode }: ChatViewProps) {
 
                 return (
                   <div key={msg.id} className={`flex flex-col ${mine ? 'items-end' : 'items-start'} group`}>
-                    <div className={`max-w-[88%] rounded-xl px-2.5 py-1.5 shadow-sm border ${
+                    <div className={`max-w-[88%] lg:max-w-[68%] rounded-xl px-2.5 lg:px-3 py-1.5 lg:py-2 shadow-sm border ${
                       mine
                         ? 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-200/80 dark:border-emerald-800/70 text-slate-900 dark:text-slate-100 rounded-br-sm'
                         : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100 rounded-bl-sm'
@@ -1357,15 +1357,15 @@ export function ChatView({ mode }: ChatViewProps) {
         )}
       </section>
 
-      {/* Group Shared Media Drawer (Phone-first overlay) */}
+      {/* Group Shared Media Drawer (sheet on mobile, centered dialog on desktop) */}
       {showGroupMedia && mode === 'group' && (
         <div
-          className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-end justify-center"
+          className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-end sm:items-center justify-center sm:p-4"
           onClick={() => setShowGroupMedia(false)}
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-[440px] max-h-[65vh] bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 rounded-t-2xl p-3.5 space-y-2.5 overflow-y-auto shadow-2xl"
+            className="w-full max-w-[480px] sm:max-w-lg max-h-[65vh] sm:max-h-[75vh] bg-white dark:bg-slate-900 border-t sm:border border-slate-200 dark:border-slate-800 rounded-t-2xl sm:rounded-2xl p-3.5 sm:p-5 space-y-2.5 overflow-y-auto shadow-2xl"
           >
             <div className="flex items-center justify-between">
               <h3 className="font-display font-bold text-xs">Shared Media &amp; Files ({groupMediaAttachments.length})</h3>

@@ -97,11 +97,11 @@ export function SplashScreen({ onOpenPublicGallery }: SplashScreenProps) {
       <div className="absolute inset-0 bg-gradient-to-b from-slate-950/75 via-slate-950/85 to-slate-950/95" />
 
       {/* Minimal top bar */}
-      <header className="relative z-10 w-full px-3 py-2.5 flex items-center justify-between gap-2">
+      <header className="relative z-10 w-full max-w-[1440px] mx-auto px-3 sm:px-6 py-2.5 sm:py-4 flex items-center justify-between gap-2">
         <button
           type="button"
           onClick={onOpenPublicGallery}
-          className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white text-[11px] font-medium backdrop-blur-sm transition-colors"
+          className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white text-[11px] sm:text-xs font-medium backdrop-blur-sm transition-colors"
           aria-label="Back"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
@@ -110,17 +110,17 @@ export function SplashScreen({ onOpenPublicGallery }: SplashScreenProps) {
         <PWAInstallButton variant="hero" />
       </header>
 
-      {/* Compact centered login box */}
+      {/* Responsive centered login box */}
       <main className="relative z-10 flex-1 flex items-center justify-center px-4 pb-10">
-        <div className="w-full max-w-[320px] rounded-2xl bg-slate-900/90 backdrop-blur-xl border border-white/15 p-4 shadow-2xl space-y-3">
+        <div className="w-full max-w-[340px] sm:max-w-[400px] rounded-2xl bg-slate-900/90 backdrop-blur-xl border border-white/15 p-5 sm:p-6 shadow-2xl space-y-4">
           {/* Small Logo + Title */}
-          <div className="flex flex-col items-center text-center gap-1.5">
-            <div className="w-11 h-11 rounded-xl bg-white p-1 shadow-md overflow-hidden">
+          <div className="flex flex-col items-center text-center gap-2">
+            <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-xl bg-white p-1 shadow-md overflow-hidden">
               <img src="/afnan-logo.png" alt="Afnan Friends" className="w-full h-full object-contain" />
             </div>
             <div>
-              <h1 className="font-display font-bold text-base leading-tight">Afnan Friends</h1>
-              <p className="text-[10px] text-slate-400">Member &amp; Admin Login</p>
+              <h1 className="font-display font-bold text-lg sm:text-xl leading-tight">Afnan Friends</h1>
+              <p className="text-[11px] sm:text-xs text-slate-400">Member &amp; Admin Login</p>
             </div>
           </div>
 

@@ -359,33 +359,35 @@ export function DashboardView({
         </div>
       )}
 
-      {/* Compact Hero Cover Card */}
-      <div className="relative rounded-2xl overflow-hidden bg-slate-900 min-h-[126px] flex flex-col justify-end p-3.5">
-        <SafeMediaImage
-          src={tour?.coverImage || WAYANAD_ASSETS.heroSplash}
-          alt={tour?.title || 'Wayanad Trip'}
-          className="absolute inset-0 w-full h-full object-cover"
-        />
-        <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/40 to-transparent" />
-        <div className="relative z-10 flex items-end justify-between gap-2">
-          <div className="min-w-0">
-            <p className="text-[10px] font-semibold text-emerald-300 flex items-center gap-1 truncate">
-              <MapPin className="w-3 h-3 shrink-0" />
-              {tour?.location || 'Wayanad, Kerala'}
-            </p>
-            <h1 className="font-display font-extrabold text-lg text-white leading-tight truncate">
-              {tour?.title || 'Wayanad Friends Trip'}
-            </h1>
+      {/* Hero + 3-Second Photo Spotlight (stacked on mobile, side-by-side on desktop) */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 lg:gap-4 items-stretch">
+        {/* Hero Cover Card */}
+        <div className="lg:col-span-5 relative rounded-2xl overflow-hidden bg-slate-900 min-h-[126px] lg:min-h-[300px] flex flex-col justify-end p-3.5 lg:p-6">
+          <SafeMediaImage
+            src={tour?.coverImage || WAYANAD_ASSETS.heroSplash}
+            alt={tour?.title || 'Wayanad Trip'}
+            className="absolute inset-0 w-full h-full object-cover"
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/40 to-transparent" />
+          <div className="relative z-10 flex items-end justify-between gap-2">
+            <div className="min-w-0 space-y-0.5 lg:space-y-1">
+              <p className="text-[10px] lg:text-xs font-semibold text-emerald-300 flex items-center gap-1 truncate">
+                <MapPin className="w-3 h-3 lg:w-3.5 lg:h-3.5 shrink-0" />
+                {tour?.location || 'Wayanad, Kerala'}
+              </p>
+              <h1 className="font-display font-extrabold text-lg lg:text-3xl text-white leading-tight truncate">
+                {tour?.title || 'Wayanad Friends Trip'}
+              </h1>
+            </div>
           </div>
         </div>
-      </div>
 
-      {/* Dedicated Special Home Photo Spotlight — Auto-changes every 3 seconds */}
-      <section
-        aria-label="Featured Home Photo Slideshow"
-        className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden shadow-xs"
-      >
-        <div className="relative aspect-[16/10] bg-slate-900 overflow-hidden">
+        {/* Dedicated Special Home Photo Spotlight — Auto-changes every 3 seconds */}
+        <section
+          aria-label="Featured Home Photo Slideshow"
+          className="lg:col-span-7 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden shadow-xs flex flex-col"
+        >
+          <div className="relative aspect-[16/10] lg:aspect-auto lg:flex-1 lg:min-h-[300px] bg-slate-900 overflow-hidden">
           {spotlightSlides.map((s, idx) => (
             <div
               key={s.id}
@@ -471,186 +473,196 @@ export function DashboardView({
           </div>
         </div>
       </section>
-
-      {/* Compact Mini KPIs (without Progress %) */}
-      <div className={`grid gap-1.5 ${guestView ? 'grid-cols-2' : 'grid-cols-3'}`}>
-        {(guestView
-          ? [
-              { label: 'Public Pics', val: recentMedia.length, color: 'text-blue-600 dark:text-blue-400' },
-              { label: 'Plan Items', val: itinerary.length, color: 'text-emerald-600 dark:text-emerald-400' },
-            ]
-          : [
-              { label: 'Members', val: memberCount, color: 'text-emerald-600 dark:text-emerald-400' },
-              { label: 'Photos', val: recentMedia.length, color: 'text-blue-600 dark:text-blue-400' },
-              { label: 'Groups', val: groups.length, color: 'text-purple-600 dark:text-purple-400' },
-            ]
-        ).map((k) => (
-          <div key={k.label} className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-2 text-center">
-            <p className={`font-mono font-bold text-sm leading-tight tabular-nums ${k.color}`}>{k.val}</p>
-            <p className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5 truncate">{k.label}</p>
-          </div>
-        ))}
       </div>
 
-      {/* Compact 4-column Quick Access */}
-      <div className="grid grid-cols-4 gap-1.5">
-        {(guestView
-          ? [
-              { action: () => onNavigate('gallery'), label: 'Gallery', icon: Images, cls: 'bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400' },
-              { action: () => onNavigate('camera'), label: 'Camera', icon: Camera, cls: 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400' },
-              { action: () => onNavigate('tour'), label: 'Plan', icon: CalendarDays, cls: 'bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400' },
-              { action: () => onRequestLogin?.(), label: 'Chat', icon: MessageCircle, cls: 'bg-slate-100 dark:bg-slate-800 text-slate-400' },
-            ]
-          : [
-              { action: () => onNavigate('gallery'), label: 'Gallery', icon: Images, cls: 'bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400' },
-              { action: () => onNavigate('camera'), label: 'Camera', icon: Camera, cls: 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400' },
-              { action: () => onNavigate('chat'), label: 'Chat', icon: MessageCircle, cls: 'bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400' },
-              { action: () => onNavigate('members'), label: 'Members', icon: Users, cls: 'bg-purple-50 dark:bg-purple-950/40 text-purple-600 dark:text-purple-400' },
-            ]
-        ).map((q) => (
-          <button
-            key={q.label}
-            type="button"
-            onClick={q.action}
-            className="p-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-col items-center gap-1 transition-colors hover:border-emerald-500/60"
-          >
-            <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${q.cls}`}>
-              <q.icon className="w-4 h-4" />
-            </div>
-            <span className="text-[10px] font-semibold text-slate-800 dark:text-slate-200">{q.label}</span>
-          </button>
-        ))}
-      </div>
-
-      {/* Compact 5-column Recent Photos Strip */}
-      <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-2.5">
-        <div className="flex items-center justify-between mb-2 px-0.5">
-          <h2 className="font-display font-bold text-xs">Recent Photos</h2>
-          <button
-            type="button"
-            onClick={() => onNavigate('gallery')}
-            className="text-[10px] font-semibold text-emerald-600 dark:text-emerald-400 inline-flex items-center"
-          >
-            All <ChevronRight className="w-3 h-3" />
-          </button>
-        </div>
-        <div className="grid grid-cols-5 gap-1">
-          {(recentMedia.length > 0
-            ? recentMedia.slice(0, 10).map((m) => ({ id: m.id, url: m.url, title: m.title || 'Photo' }))
-            : [
-                { id: '1', url: WAYANAD_ASSETS.soochiparaFalls, title: 'Soochipara' },
-                { id: '2', url: WAYANAD_ASSETS.banasuraDam, title: 'Banasura' },
-                { id: '3', url: WAYANAD_ASSETS.chembraPeak, title: 'Chembra' },
-                { id: '4', url: WAYANAD_ASSETS.edakkalCaves, title: 'Edakkal' },
-                { id: '5', url: WAYANAD_ASSETS.friendsGroup, title: 'Squad' },
+      {/* KPIs + Quick Access (stacked on mobile, side-by-side on desktop) */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 lg:gap-4 items-stretch">
+        {/* Mini KPIs (without Progress %) */}
+        <div className={`lg:col-span-5 grid gap-1.5 lg:gap-3 ${guestView ? 'grid-cols-2' : 'grid-cols-3'}`}>
+          {(guestView
+            ? [
+                { label: 'Public Pics', val: recentMedia.length, color: 'text-blue-600 dark:text-blue-400' },
+                { label: 'Plan Items', val: itinerary.length, color: 'text-emerald-600 dark:text-emerald-400' },
               ]
-          ).map((p) => (
+            : [
+                { label: 'Members', val: memberCount, color: 'text-emerald-600 dark:text-emerald-400' },
+                { label: 'Photos', val: recentMedia.length, color: 'text-blue-600 dark:text-blue-400' },
+                { label: 'Groups', val: groups.length, color: 'text-purple-600 dark:text-purple-400' },
+              ]
+          ).map((k) => (
+            <div key={k.label} className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-2 lg:p-4 text-center flex flex-col justify-center">
+              <p className={`font-mono font-bold text-sm lg:text-2xl leading-tight tabular-nums ${k.color}`}>{k.val}</p>
+              <p className="text-[10px] lg:text-xs text-slate-500 dark:text-slate-400 mt-0.5 truncate">{k.label}</p>
+            </div>
+          ))}
+        </div>
+
+        {/* 4-column Quick Access */}
+        <div className="lg:col-span-7 grid grid-cols-4 gap-1.5 lg:gap-3">
+          {(guestView
+            ? [
+                { action: () => onNavigate('gallery'), label: 'Gallery', icon: Images, cls: 'bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400' },
+                { action: () => onNavigate('camera'), label: 'Camera', icon: Camera, cls: 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400' },
+                { action: () => onNavigate('tour'), label: 'Plan', icon: CalendarDays, cls: 'bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400' },
+                { action: () => onRequestLogin?.(), label: 'Chat', icon: MessageCircle, cls: 'bg-slate-100 dark:bg-slate-800 text-slate-400' },
+              ]
+            : [
+                { action: () => onNavigate('gallery'), label: 'Gallery', icon: Images, cls: 'bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400' },
+                { action: () => onNavigate('camera'), label: 'Camera', icon: Camera, cls: 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400' },
+                { action: () => onNavigate('chat'), label: 'Chat', icon: MessageCircle, cls: 'bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400' },
+                { action: () => onNavigate('members'), label: 'Members', icon: Users, cls: 'bg-purple-50 dark:bg-purple-950/40 text-purple-600 dark:text-purple-400' },
+              ]
+          ).map((q) => (
             <button
-              key={p.id}
+              key={q.label}
               type="button"
-              onClick={() => onNavigate('gallery')}
-              className="aspect-square rounded-md overflow-hidden bg-slate-100 dark:bg-slate-800"
+              onClick={q.action}
+              className="p-2 lg:p-3.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-col items-center justify-center gap-1 lg:gap-2 transition-colors hover:border-emerald-500/60"
             >
-              <SafeMediaImage src={p.url} alt={p.title} className="w-full h-full object-cover" />
+              <div className={`w-8 h-8 lg:w-10 lg:h-10 rounded-lg lg:rounded-xl flex items-center justify-center ${q.cls}`}>
+                <q.icon className="w-4 h-4 lg:w-5 lg:h-5" />
+              </div>
+              <span className="text-[10px] lg:text-xs font-semibold text-slate-800 dark:text-slate-200">{q.label}</span>
             </button>
           ))}
         </div>
-      </section>
+      </div>
 
-      {/* Expenses Summary Card (hidden in Guest Mode) */}
-      {!guestView && (
-        <button
-          type="button"
-          onClick={() => onNavigate('tour')}
-          className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3 text-left flex items-center justify-between gap-3"
-        >
-          <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-9 h-9 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 flex items-center justify-center shrink-0">
-              <Wallet className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-            </div>
-            <div className="min-w-0">
-              <p className="text-[10px] font-semibold text-slate-500">Total Expenses</p>
-              <p className="font-mono font-bold text-base text-slate-900 dark:text-white tabular-nums leading-tight">
-                ₹{totalSpent.toLocaleString('en-IN')}
-              </p>
-            </div>
+      {/* Main Content Split (stacked on mobile, 7/5 columns on desktop) */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 lg:gap-4 items-start">
+        {/* Recent Photos Strip */}
+        <section className="lg:col-span-7 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-2.5 lg:p-4">
+          <div className="flex items-center justify-between mb-2 lg:mb-3 px-0.5">
+            <h2 className="font-display font-bold text-xs lg:text-sm">Recent Photos</h2>
+            <button
+              type="button"
+              onClick={() => onNavigate('gallery')}
+              className="text-[10px] lg:text-xs font-semibold text-emerald-600 dark:text-emerald-400 inline-flex items-center"
+            >
+              All <ChevronRight className="w-3 h-3 lg:w-3.5 lg:h-3.5" />
+            </button>
           </div>
-          <div className="flex items-center gap-1 text-[10px] text-slate-400 shrink-0 tabular-nums">
-            <span>of ₹{(tour?.totalBudget ?? 84000).toLocaleString('en-IN')}</span>
-            <ChevronRight className="w-3.5 h-3.5" />
+          <div className="grid grid-cols-5 gap-1 lg:gap-2">
+            {(recentMedia.length > 0
+              ? recentMedia.slice(0, 10).map((m) => ({ id: m.id, url: m.url, title: m.title || 'Photo' }))
+              : [
+                  { id: '1', url: WAYANAD_ASSETS.soochiparaFalls, title: 'Soochipara' },
+                  { id: '2', url: WAYANAD_ASSETS.banasuraDam, title: 'Banasura' },
+                  { id: '3', url: WAYANAD_ASSETS.chembraPeak, title: 'Chembra' },
+                  { id: '4', url: WAYANAD_ASSETS.edakkalCaves, title: 'Edakkal' },
+                  { id: '5', url: WAYANAD_ASSETS.friendsGroup, title: 'Squad' },
+                ]
+            ).map((p) => (
+              <button
+                key={p.id}
+                type="button"
+                onClick={() => onNavigate('gallery')}
+                className="aspect-square rounded-md lg:rounded-xl overflow-hidden bg-slate-100 dark:bg-slate-800 group"
+              >
+                <SafeMediaImage src={p.url} alt={p.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200" />
+              </button>
+            ))}
           </div>
-        </button>
-      )}
+        </section>
 
-      {/* Upcoming Roadmap */}
-      <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3">
-        <div className="flex items-center justify-between mb-2">
-          <h2 className="font-display font-bold text-xs flex items-center gap-1.5">
-            <CalendarDays className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-            Upcoming Roadmap
-          </h2>
-          <button
-            type="button"
-            onClick={() => onNavigate('tour')}
-            className="text-[10px] font-semibold text-emerald-600 dark:text-emerald-400 inline-flex items-center"
-          >
-            Full <ChevronRight className="w-3 h-3" />
-          </button>
-        </div>
-        {itinerary.length === 0 ? (
-          <p className="text-[11px] text-slate-500 py-2">Add itinerary plans in Tour Details.</p>
-        ) : (
-          <div className="divide-y divide-slate-100 dark:divide-slate-800">
-            {itinerary.slice(0, 4).map((item) => (
-              <div key={item.id} className="py-2 flex items-center gap-2.5">
-                <span className="font-mono text-[10px] font-medium text-slate-500 w-14 shrink-0 tabular-nums">
-                  {item.time}
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="text-xs font-semibold text-slate-900 dark:text-slate-100 truncate">{item.title}</p>
-                  <p className="text-[10px] text-slate-500 truncate">
-                    {item.dateLabel}{item.location ? ` · ${item.location}` : ''}
+        {/* Right Stack: Expenses, Roadmap, Group, Announcements */}
+        <div className="lg:col-span-5 space-y-3">
+          {/* Expenses Summary Card (hidden in Guest Mode) */}
+          {!guestView && (
+            <button
+              type="button"
+              onClick={() => onNavigate('tour')}
+              className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3 lg:p-4 text-left flex items-center justify-between gap-3 hover:border-emerald-500/50 transition-colors"
+            >
+              <div className="flex items-center gap-2.5 lg:gap-3 min-w-0">
+                <div className="w-9 h-9 lg:w-10 lg:h-10 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 flex items-center justify-center shrink-0">
+                  <Wallet className="w-4 h-4 lg:w-5 lg:h-5 text-emerald-600 dark:text-emerald-400" />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-[10px] lg:text-xs font-semibold text-slate-500">Total Expenses</p>
+                  <p className="font-mono font-bold text-base lg:text-xl text-slate-900 dark:text-white tabular-nums leading-tight">
+                    ₹{totalSpent.toLocaleString('en-IN')}
                   </p>
                 </div>
               </div>
-            ))}
-          </div>
-        )}
-      </section>
+              <div className="flex items-center gap-1 text-[10px] lg:text-xs text-slate-400 shrink-0 tabular-nums">
+                <span>of ₹{(tour?.totalBudget ?? 84000).toLocaleString('en-IN')}</span>
+                <ChevronRight className="w-3.5 h-3.5" />
+              </div>
+            </button>
+          )}
 
-      {/* Latest Group Message */}
-      {latestGroup && (
-        <button
-          type="button"
-          onClick={() => onNavigate('groups')}
-          className="w-full p-2.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center gap-2.5 text-left"
-        >
-          <UserAvatar src={latestGroup.photoURL} name={latestGroup.name} size="sm" />
-          <div className="min-w-0 flex-1">
-            <p className="text-[10px] font-semibold text-blue-600 dark:text-blue-400">{latestGroup.name}</p>
-            <p className="text-xs text-slate-800 dark:text-slate-200 truncate">
-              {latestGroup.lastMessageText || 'Open group chat'}
-            </p>
-          </div>
-          <span className="text-[10px] text-slate-400 shrink-0">{formatRelativeTime(latestGroup.lastMessageAt)}</span>
-        </button>
-      )}
-
-      {/* Announcements */}
-      {announcements.length > 0 && (
-        <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3 space-y-2">
-          <h2 className="font-display font-bold text-xs flex items-center gap-1.5">
-            <Megaphone className="w-3.5 h-3.5 text-amber-600" />
-            Announcements
-          </h2>
-          {announcements.slice(0, 2).map((a) => (
-            <div key={a.id}>
-              <p className="text-xs font-semibold text-slate-900 dark:text-white">{a.title}</p>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400 line-clamp-2">{a.body}</p>
+          {/* Upcoming Roadmap */}
+          <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3 lg:p-4">
+            <div className="flex items-center justify-between mb-2">
+              <h2 className="font-display font-bold text-xs lg:text-sm flex items-center gap-1.5">
+                <CalendarDays className="w-3.5 h-3.5 lg:w-4 lg:h-4 text-emerald-600 dark:text-emerald-400" />
+                Upcoming Roadmap
+              </h2>
+              <button
+                type="button"
+                onClick={() => onNavigate('tour')}
+                className="text-[10px] lg:text-xs font-semibold text-emerald-600 dark:text-emerald-400 inline-flex items-center"
+              >
+                Full <ChevronRight className="w-3 h-3" />
+              </button>
             </div>
-          ))}
-        </section>
-      )}
+            {itinerary.length === 0 ? (
+              <p className="text-[11px] text-slate-500 py-2">Add itinerary plans in Tour Details.</p>
+            ) : (
+              <div className="divide-y divide-slate-100 dark:divide-slate-800">
+                {itinerary.slice(0, 4).map((item) => (
+                  <div key={item.id} className="py-2 flex items-center gap-2.5">
+                    <span className="font-mono text-[10px] lg:text-xs font-medium text-slate-500 w-16 shrink-0 tabular-nums">
+                      {item.time}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-xs lg:text-sm font-semibold text-slate-900 dark:text-slate-100 truncate">{item.title}</p>
+                      <p className="text-[10px] lg:text-xs text-slate-500 truncate">
+                        {item.dateLabel}{item.location ? ` · ${item.location}` : ''}
+                      </p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+
+          {/* Latest Group Message */}
+          {latestGroup && (
+            <button
+              type="button"
+              onClick={() => onNavigate('groups')}
+              className="w-full p-2.5 lg:p-3.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center gap-2.5 lg:gap-3 text-left hover:border-emerald-500/50 transition-colors"
+            >
+              <UserAvatar src={latestGroup.photoURL} name={latestGroup.name} size="sm" />
+              <div className="min-w-0 flex-1">
+                <p className="text-[10px] lg:text-xs font-semibold text-blue-600 dark:text-blue-400">{latestGroup.name}</p>
+                <p className="text-xs lg:text-sm text-slate-800 dark:text-slate-200 truncate">
+                  {latestGroup.lastMessageText || 'Open group chat'}
+                </p>
+              </div>
+              <span className="text-[10px] lg:text-xs text-slate-400 shrink-0">{formatRelativeTime(latestGroup.lastMessageAt)}</span>
+            </button>
+          )}
+
+          {/* Announcements */}
+          {announcements.length > 0 && (
+            <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3 lg:p-4 space-y-2">
+              <h2 className="font-display font-bold text-xs lg:text-sm flex items-center gap-1.5">
+                <Megaphone className="w-3.5 h-3.5 lg:w-4 lg:h-4 text-amber-600" />
+                Announcements
+              </h2>
+              {announcements.slice(0, 2).map((a) => (
+                <div key={a.id}>
+                  <p className="text-xs lg:text-sm font-semibold text-slate-900 dark:text-white">{a.title}</p>
+                  <p className="text-[11px] lg:text-xs text-slate-500 dark:text-slate-400 line-clamp-2">{a.body}</p>
+                </div>
+              ))}
+            </section>
+          )}
+        </div>
+      </div>
 
       {/* Super Admin Modal: Manage Home 3-Second Spotlight Photos */}
       {manageSlidesOpen && isAdmin && (

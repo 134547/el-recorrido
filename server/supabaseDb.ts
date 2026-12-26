@@ -413,6 +413,20 @@ export async function supabaseFetchActiveSessions(nowIso: string): Promise<Supab
   return (await res.json()) as SupabaseSessionRow[];
 }
 
+export async function supabaseFetchSessionByHash(tokenHash: string, nowIso: string): Promise<SupabaseSessionRow | null> {
+  if (!isSupabaseConfigured() || !tokenHash) return null;
+  const res = await sbFetch(
+    `/rest/v1/user_sessions?select=*&token_hash=eq.${encodeURIComponent(tokenHash)}&expires_at=gt.${encodeURIComponent(nowIso)}&limit=1`,
+    {
+      method: 'GET',
+      headers: getHeaders(),
+    },
+  );
+  if (!res.ok) return null;
+  const rows = (await res.json()) as SupabaseSessionRow[];
+  return rows[0] || null;
+}
+
 export async function supabaseUpsertSession(sess: SupabaseSessionRow): Promise<void> {
   if (!isSupabaseConfigured()) return;
   const res = await sbFetch('/rest/v1/user_sessions?on_conflict=token_hash', {

@@ -226,21 +226,21 @@ export function TourDetailsView({ isGuestMode = false }: TourDetailsViewProps) {
 
   return (
     <div className="space-y-3 pb-4">
-      {/* Compact Hero Banner */}
-      <div className="relative rounded-xl overflow-hidden shadow-sm min-h-[136px] flex flex-col justify-end">
+      {/* Hero Banner */}
+      <div className="relative rounded-xl lg:rounded-2xl overflow-hidden shadow-sm min-h-[136px] lg:min-h-[200px] flex flex-col justify-end">
         <SafeMediaImage
           src={tour?.coverImage || WAYANAD_ASSETS.heroSplash}
           alt={tour?.title || 'Wayanad Friends Trip'}
           className="absolute inset-0 w-full h-full object-cover"
         />
         <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/45 to-slate-950/15" />
-        <div className="relative z-10 p-3.5 flex items-end justify-between gap-2">
-          <div className="text-white space-y-0.5 min-w-0">
-            <p className="text-[10px] font-semibold text-emerald-300 flex items-center gap-1 truncate">
-              <MapPin className="w-3 h-3 shrink-0" />
+        <div className="relative z-10 p-3.5 lg:p-6 flex items-end justify-between gap-2">
+          <div className="text-white space-y-0.5 lg:space-y-1 min-w-0">
+            <p className="text-[10px] lg:text-xs font-semibold text-emerald-300 flex items-center gap-1 truncate">
+              <MapPin className="w-3 h-3 lg:w-3.5 lg:h-3.5 shrink-0" />
               {tour?.location || 'Wayanad, Kerala, India'}
             </p>
-            <h1 className="font-display text-lg font-bold tracking-tight leading-tight truncate">
+            <h1 className="font-display text-lg lg:text-3xl font-bold tracking-tight leading-tight truncate">
               {tour?.title || 'Wayanad Friends Trip'}
             </h1>
           </div>
