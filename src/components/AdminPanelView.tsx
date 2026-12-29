@@ -18,6 +18,8 @@ import {
   RefreshCw,
   UserPlus,
   KeyRound,
+  Eye,
+  EyeOff,
 } from 'lucide-react';
 import {
   AreaChart,
@@ -53,6 +55,7 @@ import {
 import { formatBytes, formatRelativeTime } from '../lib/files.ts';
 import { UserAvatar, SafeMediaImage } from './BrandMark.tsx';
 import { CloudStorageAdminSection } from './CloudStorageAdminSection.tsx';
+import { AdminUserCredentialsSection } from './AdminUserCredentialsSection.tsx';
 import type {
   UserProfile,
   MediaItem,
@@ -69,6 +72,7 @@ import type {
 type AdminSection =
   | 'overview'
   | 'members'
+  | 'credentials'
   | 'gallery'
   | 'faces'
   | 'tours'
@@ -113,6 +117,9 @@ export function AdminPanelView() {
   const [newMemberRole, setNewMemberRole] = useState<'member' | 'super_admin'>('member');
   const [resetUid, setResetUid] = useState<string | null>(null);
   const [resetPass, setResetPass] = useState('');
+  const [showResetPass, setShowResetPass] = useState(true);
+  // Newly created/changed passwords kept strictly in JS memory for this Super Admin session only
+  const [sessionPasswords, setSessionPasswords] = useState<Record<string, string>>({});
 
   const activeTourId = settings.activeTourId || DEFAULT_TOUR_ID;
 
@@ -304,19 +311,24 @@ export function AdminPanelView() {
     }
     setBusy(true);
     try {
-      await apiPost('/api/admin/users', {
+      const created = await apiPost<{ profile?: { uid?: string } }>('/api/admin/users', {
         displayName: newMemberName.trim(),
         username: newMemberUser.trim(),
         phone: newMemberPhone.trim(),
         password: newMemberPass,
         role: newMemberRole,
       });
+      if (created?.profile?.uid) {
+        const savedPass = newMemberPass;
+        const savedUid = created.profile.uid;
+        setSessionPasswords((prev) => ({ ...prev, [savedUid]: savedPass }));
+      }
       setNewMemberName('');
       setNewMemberUser('');
       setNewMemberPhone('');
       setNewMemberPass('');
       setNewMemberRole('member');
-      showToast('User account created successfully.');
+      showToast('User account created! View it in the User tab.');
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Could not create user.');
     } finally {
@@ -331,10 +343,12 @@ export function AdminPanelView() {
     }
     setBusy(true);
     try {
-      await apiPost(`/api/admin/users/${encodeURIComponent(uid)}/reset-password`, { password: resetPass });
+      const nextPass = resetPass;
+      await apiPost(`/api/admin/users/${encodeURIComponent(uid)}/reset-password`, { password: nextPass });
+      setSessionPasswords((prev) => ({ ...prev, [uid]: nextPass }));
       setResetUid(null);
       setResetPass('');
-      showToast('User password reset.');
+      showToast('Password updated! View & copy it in the User tab.');
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Password reset failed.');
     } finally {
@@ -498,6 +512,7 @@ export function AdminPanelView() {
 
   const navItems: { id: AdminSection; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
     { id: 'members', label: 'Users', icon: Users },
+    { id: 'credentials', label: 'User', icon: KeyRound },
     { id: 'overview', label: 'Overview', icon: LayoutDashboard },
     { id: 'gallery', label: 'Gallery', icon: Images },
     { id: 'faces', label: 'AI Faces', icon: Sparkles },
@@ -736,13 +751,23 @@ export function AdminPanelView() {
               </form>
 
               <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-xs">
-                <div className="p-3.5 border-b border-slate-100 dark:border-slate-800">
-                  <h2 className="font-display font-bold text-sm text-slate-900 dark:text-white">
-                    All Users ({members.length})
-                  </h2>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                    Reset passwords, change role, pause, or remove users.
-                  </p>
+                <div className="p-3.5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <h2 className="font-display font-bold text-sm text-slate-900 dark:text-white">
+                      All Users ({members.length})
+                    </h2>
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                      Reset passwords, change role, pause, or remove users.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setSection('credentials')}
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800/70 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 shrink-0"
+                  >
+                    <KeyRound className="w-3 h-3" />
+                    User Passwords
+                  </button>
                 </div>
                 <div className="divide-y divide-slate-100 dark:divide-slate-800">
                   {members.map((m) => (
@@ -801,13 +826,25 @@ export function AdminPanelView() {
                       </div>
                       {resetUid === m.uid && (
                         <div className="flex items-center gap-1.5 pt-1">
-                          <input
-                            type="password"
-                            value={resetPass}
-                            onChange={(e) => setResetPass(e.target.value)}
-                            placeholder="New password (6+ chars)"
-                            className="flex-1 px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs"
-                          />
+                          <div className="relative flex-1">
+                            <input
+                              type={showResetPass ? 'text' : 'password'}
+                              value={resetPass}
+                              onChange={(e) => setResetPass(e.target.value)}
+                              placeholder="New password (6+ chars)"
+                              autoComplete="new-password"
+                              className="w-full pl-2.5 pr-8 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-mono text-xs"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => setShowResetPass((v) => !v)}
+                              className="absolute right-1.5 top-1/2 -translate-y-1/2 p-1 rounded text-slate-500 hover:bg-slate-200/70 dark:hover:bg-slate-700"
+                              title={showResetPass ? 'Hide password' : 'Show password'}
+                              aria-label="Toggle password visibility"
+                            >
+                              {showResetPass ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                            </button>
+                          </div>
                           <button
                             type="button"
                             disabled={busy}
@@ -1296,6 +1333,15 @@ export function AdminPanelView() {
                 </button>
               </div>
             </div>
+          )}
+
+          {section === 'credentials' && (
+            <AdminUserCredentialsSection
+              sessionPasswords={sessionPasswords}
+              onSessionPasswordSaved={(uid, password) =>
+                setSessionPasswords((prev) => ({ ...prev, [uid]: password }))
+              }
+            />
           )}
 
           {section === 'storage' && <CloudStorageAdminSection />}

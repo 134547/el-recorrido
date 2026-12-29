@@ -48,6 +48,7 @@ import { formatBytes, formatClockTime, formatRelativeTime, isSafeMediaUrl } from
 import { uploadFileWithProgress, triggerSingleDownload } from '../lib/uploadClient.ts';
 import { UserAvatar, FileKindIcon, SafeMediaImage } from './BrandMark.tsx';
 import { UploadSourceModal } from './UploadSourceModal.tsx';
+import { PhotoZoomModal, type ZoomPhotoItem } from './PhotoZoomModal.tsx';
 import {
   EmojiStickerPicker,
   StickerBubble,
@@ -105,6 +106,7 @@ export function ChatView({ mode }: ChatViewProps) {
   const [showGroupMedia, setShowGroupMedia] = useState(false);
   const [showNewDmPicker, setShowNewDmPicker] = useState(false);
   const [sending, setSending] = useState(false);
+  const [zoomViewer, setZoomViewer] = useState<{ items: ZoomPhotoItem[]; index: number } | null>(null);
 
   const bottomRef = useRef<HTMLDivElement>(null);
   const typingTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -1104,14 +1106,37 @@ export function ChatView({ mode }: ChatViewProps) {
                             if ((att.kind === 'photo' || att.kind === 'gallery_ref') && isSafeMediaUrl(att.url)) {
                               return (
                                 <div key={att.id} className="rounded-xl overflow-hidden border border-slate-200/60 dark:border-slate-700/60">
-                                  <SafeMediaImage src={att.url} alt={att.name} className="max-h-64 w-full object-cover" />
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setZoomViewer({
+                                        items: [{ id: att.id, url: att.url, title: att.name, filename: att.name }],
+                                        index: 0,
+                                      })
+                                    }
+                                    className="block w-full cursor-zoom-in focus:outline-none"
+                                    title="Click to zoom HD"
+                                  >
+                                    <SafeMediaImage src={att.url} alt={att.name} className="max-h-64 w-full object-cover hover:opacity-95 transition-opacity" />
+                                  </button>
                                   <div className="px-2.5 py-1.5 bg-white/80 dark:bg-slate-900/80 flex items-center justify-between gap-2 text-[11px]">
                                     <span className="truncate font-medium">{att.name}</span>
                                     <div className="flex items-center gap-1.5 shrink-0">
-                                      <a href={att.url} target="_blank" rel="noopener noreferrer" className="text-blue-600 dark:text-blue-400 hover:underline">Open</a>
                                       <button
                                         type="button"
-                                        onClick={() => triggerSingleDownload(att.url, att.name)}
+                                        onClick={() =>
+                                          setZoomViewer({
+                                            items: [{ id: att.id, url: att.url, title: att.name, filename: att.name }],
+                                            index: 0,
+                                          })
+                                        }
+                                        className="text-blue-600 dark:text-blue-400 hover:underline"
+                                      >
+                                        Zoom
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() => triggerSingleDownload(att.url, att.name, 'original')}
                                         className="text-emerald-600 dark:text-emerald-400 hover:underline inline-flex items-center gap-0.5"
                                       >
                                         <Download className="w-3 h-3" /> Save
@@ -1377,20 +1402,47 @@ export function ChatView({ mode }: ChatViewProps) {
               <p className="text-[11px] text-slate-500 py-4 text-center">No files shared in this group yet.</p>
             ) : (
               <div className="space-y-1.5">
-                {groupMediaAttachments.map((att, idx) => (
-                  <div key={`${att.id}-${idx}`} className="flex items-center gap-2 p-2 rounded-lg bg-slate-50 dark:bg-slate-800/60">
-                    <FileKindIcon kind={att.kind} className="w-4 h-4 shrink-0" />
-                    <span className="text-[11px] truncate flex-1">{att.name}</span>
-                    <button type="button" onClick={() => triggerSingleDownload(att.url, att.name)} className="text-emerald-600 p-1">
-                      <Download className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                ))}
+                {groupMediaAttachments.map((att, idx) => {
+                  const isPhoto = (att.kind === 'photo' || att.kind === 'gallery_ref') && isSafeMediaUrl(att.url);
+                  return (
+                    <div key={`${att.id}-${idx}`} className="flex items-center gap-2 p-2 rounded-lg bg-slate-50 dark:bg-slate-800/60">
+                      <FileKindIcon kind={att.kind} className="w-4 h-4 shrink-0" />
+                      {isPhoto ? (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const photoItems = groupMediaAttachments
+                              .filter((a) => (a.kind === 'photo' || a.kind === 'gallery_ref') && isSafeMediaUrl(a.url))
+                              .map((a) => ({ id: a.id, url: a.url, title: a.name, filename: a.name }));
+                            const pIdx = Math.max(0, photoItems.findIndex((p) => p.id === att.id));
+                            setZoomViewer({ items: photoItems, index: pIdx });
+                          }}
+                          className="text-[11px] truncate flex-1 text-left hover:text-emerald-600 cursor-zoom-in"
+                        >
+                          {att.name}
+                        </button>
+                      ) : (
+                        <span className="text-[11px] truncate flex-1">{att.name}</span>
+                      )}
+                      <button type="button" onClick={() => triggerSingleDownload(att.url, att.name, 'original')} className="text-emerald-600 p-1">
+                        <Download className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  );
+                })}
               </div>
             )}
           </div>
         </div>
       )}
+
+      {/* Full-Resolution Photo Zoom Viewer */}
+      <PhotoZoomModal
+        open={Boolean(zoomViewer)}
+        items={zoomViewer?.items || []}
+        initialIndex={zoomViewer?.index ?? 0}
+        onClose={() => setZoomViewer(null)}
+      />
 
       {/* Smart "Choose Upload Source" Modal */}
       <UploadSourceModal

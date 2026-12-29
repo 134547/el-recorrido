@@ -29,6 +29,8 @@ import {
   UserCheck,
   AlertCircle,
   Plus,
+  Maximize2,
+  Minimize2,
 } from 'lucide-react';
 import {
   collection,
@@ -60,6 +62,7 @@ import {
 } from '../lib/uploadClient.ts';
 import { DEFAULT_TOUR_ID, logActivity } from '../lib/tourService.ts';
 import { SafeMediaImage, UserAvatar } from './BrandMark.tsx';
+import { ZoomableImage, getFullQualityImageUrl } from './ZoomableImage.tsx';
 import type {
   MediaItem,
   Album,
@@ -120,6 +123,8 @@ export function GalleryView({ isPublicMode = false, onRequestLogin, initialPhoto
   // Lightbox viewer
   const [lightboxId, setLightboxId] = useState<string | null>(initialPhotoId || null);
   const [slideshowPlaying, setSlideshowPlaying] = useState(false);
+  const [lightboxZoom, setLightboxZoom] = useState(1);
+  const [lightboxExpanded, setLightboxExpanded] = useState(false);
   const [comments, setComments] = useState<MediaComment[]>([]);
   const [newComment, setNewComment] = useState('');
   const [downloadMenuOpen, setDownloadMenuOpen] = useState(false);
@@ -281,35 +286,41 @@ export function GalleryView({ isPublicMode = false, onRequestLogin, initialPhoto
     [effectiveMedia, lightboxId],
   );
 
-  // Slideshow timer
+  // Slideshow timer (paused automatically while zoomed in)
   useEffect(() => {
-    if (!slideshowPlaying || !lightboxId || filteredMedia.length < 2) return;
+    if (!slideshowPlaying || !lightboxId || filteredMedia.length < 2 || lightboxZoom > 1.05) return;
     const t = setInterval(() => {
       const idx = filteredMedia.findIndex((m) => m.id === lightboxId);
       const nextIdx = (idx + 1) % filteredMedia.length;
       setLightboxId(filteredMedia[nextIdx].id);
     }, 3500);
     return () => clearInterval(t);
-  }, [slideshowPlaying, lightboxId, filteredMedia]);
+  }, [slideshowPlaying, lightboxId, filteredMedia, lightboxZoom]);
 
-  // Keyboard navigation in lightbox
+  // Keyboard navigation in lightbox (arrow switching paused when zoomed in for panning)
   useEffect(() => {
     if (!lightboxId) return;
     const onKey = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) {
+        return;
+      }
       if (e.key === 'Escape') {
         setLightboxId(null);
         setSlideshowPlaying(false);
-      } else if (e.key === 'ArrowRight') {
+        setLightboxExpanded(false);
+        setLightboxZoom(1);
+      } else if (e.key === 'ArrowRight' && lightboxZoom <= 1.05) {
         const idx = filteredMedia.findIndex((m) => m.id === lightboxId);
         if (idx >= 0) setLightboxId(filteredMedia[(idx + 1) % filteredMedia.length].id);
-      } else if (e.key === 'ArrowLeft') {
+      } else if (e.key === 'ArrowLeft' && lightboxZoom <= 1.05) {
         const idx = filteredMedia.findIndex((m) => m.id === lightboxId);
         if (idx >= 0) setLightboxId(filteredMedia[(idx - 1 + filteredMedia.length) % filteredMedia.length].id);
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [lightboxId, filteredMedia]);
+  }, [lightboxId, filteredMedia, lightboxZoom]);
 
   // Comments subscription for active lightbox item
   useEffect(() => {
@@ -1168,27 +1179,38 @@ export function GalleryView({ isPublicMode = false, onRequestLogin, initialPhoto
       {activeLightboxItem && (
         <div className="fixed inset-0 z-50 bg-slate-950/95 backdrop-blur-md flex flex-col lg:flex-row">
           {/* Image Stage */}
-          <div className="flex-1 relative flex items-center justify-center p-3 lg:p-6 min-h-0">
-            <div className="absolute top-4 inset-x-4 flex items-center justify-between z-10">
-              <div className="text-white/90 text-xs font-medium tabular-nums">
+          <div className="flex-1 relative flex items-center justify-center p-2 sm:p-3 lg:p-5 min-h-0 overflow-hidden">
+            <div className="absolute top-3 inset-x-3 sm:top-4 sm:inset-x-4 flex items-center justify-between z-30 pointer-events-none">
+              <div className="pointer-events-auto px-2.5 py-1 rounded-full bg-slate-950/65 backdrop-blur-md text-white/90 text-xs font-medium tabular-nums">
                 {filteredMedia.findIndex((m) => m.id === activeLightboxItem.id) + 1} / {filteredMedia.length}
                 {activeLightboxItem.locationName ? ` · ${activeLightboxItem.locationName}` : ''}
               </div>
-              <div className="flex items-center gap-2">
+              <div className="pointer-events-auto flex items-center gap-1.5 sm:gap-2">
+                {activeLightboxItem.mediaType !== 'video' && (
+                  <button
+                    type="button"
+                    onClick={() => setLightboxExpanded((e) => !e)}
+                    className="p-2 rounded-xl bg-slate-950/65 hover:bg-white/20 backdrop-blur-md text-white transition-colors"
+                    title={lightboxExpanded ? 'Show details' : 'Full-screen view'}
+                    aria-label={lightboxExpanded ? 'Show details' : 'Full-screen view'}
+                  >
+                    {lightboxExpanded ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => setSlideshowPlaying((p) => !p)}
-                  className="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white"
+                  className="p-2 rounded-xl bg-slate-950/65 hover:bg-white/20 backdrop-blur-md text-white transition-colors"
                   title={slideshowPlaying ? 'Pause slideshow' : 'Play slideshow'}
                 >
                   {slideshowPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
                 </button>
                 <a
-                  href={activeLightboxItem.url}
+                  href={getFullQualityImageUrl(activeLightboxItem.url)}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white"
-                  title="Open in new tab"
+                  className="p-2 rounded-xl bg-slate-950/65 hover:bg-white/20 backdrop-blur-md text-white transition-colors"
+                  title="Open original full quality"
                 >
                   <ExternalLink className="w-4 h-4" />
                 </a>
@@ -1197,8 +1219,10 @@ export function GalleryView({ isPublicMode = false, onRequestLogin, initialPhoto
                   onClick={() => {
                     setLightboxId(null);
                     setSlideshowPlaying(false);
+                    setLightboxExpanded(false);
+                    setLightboxZoom(1);
                   }}
-                  className="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white"
+                  className="p-2 rounded-xl bg-slate-950/65 hover:bg-white/20 backdrop-blur-md text-white transition-colors"
                   aria-label="Close viewer"
                 >
                   <X className="w-5 h-5" />
@@ -1206,7 +1230,7 @@ export function GalleryView({ isPublicMode = false, onRequestLogin, initialPhoto
               </div>
             </div>
 
-            {filteredMedia.length > 1 && (
+            {filteredMedia.length > 1 && lightboxZoom <= 1.05 && (
               <>
                 <button
                   type="button"
@@ -1214,7 +1238,7 @@ export function GalleryView({ isPublicMode = false, onRequestLogin, initialPhoto
                     const idx = filteredMedia.findIndex((m) => m.id === activeLightboxItem.id);
                     setLightboxId(filteredMedia[(idx - 1 + filteredMedia.length) % filteredMedia.length].id);
                   }}
-                  className="absolute left-3 top-1/2 -translate-y-1/2 p-2.5 rounded-full bg-white/10 hover:bg-white/25 text-white z-10"
+                  className="absolute left-3 top-1/2 -translate-y-1/2 p-2.5 rounded-full bg-slate-950/60 hover:bg-white/25 text-white z-20 transition-colors"
                   aria-label="Previous"
                 >
                   <ChevronLeft className="w-5 h-5" />
@@ -1225,7 +1249,7 @@ export function GalleryView({ isPublicMode = false, onRequestLogin, initialPhoto
                     const idx = filteredMedia.findIndex((m) => m.id === activeLightboxItem.id);
                     setLightboxId(filteredMedia[(idx + 1) % filteredMedia.length].id);
                   }}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 p-2.5 rounded-full bg-white/10 hover:bg-white/25 text-white z-10"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 p-2.5 rounded-full bg-slate-950/60 hover:bg-white/25 text-white z-20 transition-colors"
                   aria-label="Next"
                 >
                   <ChevronRight className="w-5 h-5" />
@@ -1241,15 +1265,22 @@ export function GalleryView({ isPublicMode = false, onRequestLogin, initialPhoto
                 className="max-h-[58vh] lg:max-h-[88vh] max-w-full rounded-xl shadow-2xl"
               />
             ) : (
-              <SafeMediaImage
-                src={activeLightboxItem.url}
-                alt={activeLightboxItem.title || 'Photo'}
-                className="max-h-[58vh] lg:max-h-[88vh] max-w-full object-contain rounded-xl shadow-2xl"
-              />
+              <div className="w-full h-full pt-10">
+                <ZoomableImage
+                  src={activeLightboxItem.url}
+                  alt={activeLightboxItem.title || 'Photo'}
+                  resetKey={activeLightboxItem.id}
+                  onZoomChange={(z) => {
+                    setLightboxZoom(z);
+                    if (z > 1.05) setSlideshowPlaying(false);
+                  }}
+                />
+              </div>
             )}
           </div>
 
-          {/* Info, Download & Actions Drawer (bottom on mobile, side panel on desktop) */}
+          {/* Info, Download & Actions Drawer (bottom on mobile, side panel on desktop; hidden when expanded) */}
+          {!lightboxExpanded && (
           <aside className="w-full lg:w-96 lg:shrink-0 bg-white dark:bg-slate-900 border-t lg:border-t-0 lg:border-l border-slate-200 dark:border-slate-800 flex flex-col max-h-[42vh] lg:max-h-full lg:h-full">
             <div className="p-4 border-b border-slate-200 dark:border-slate-800 flex items-center gap-3">
               <UserAvatar src={activeLightboxItem.uploaderPhoto} name={activeLightboxItem.uploaderName} size="md" />
@@ -1319,7 +1350,7 @@ export function GalleryView({ isPublicMode = false, onRequestLogin, initialPhoto
                           <button
                             type="button"
                             onClick={() => {
-                              triggerSingleDownload(activeLightboxItem.hdUrl || activeLightboxItem.url, `${activeLightboxItem.originalName || activeLightboxItem.title || 'tourmate'}.jpg`, 'original');
+                              triggerSingleDownload(getFullQualityImageUrl(activeLightboxItem.url), `${activeLightboxItem.originalName || activeLightboxItem.title || 'tourmate'}.jpg`, 'original');
                               setDownloadMenuOpen(false);
                             }}
                             className="w-full px-4 py-2.5 text-left text-xs font-medium hover:bg-slate-50 dark:hover:bg-slate-700 flex items-center justify-between border-t border-slate-100 dark:border-slate-700"
@@ -1461,6 +1492,7 @@ export function GalleryView({ isPublicMode = false, onRequestLogin, initialPhoto
               </form>
             )}
           </aside>
+          )}
         </div>
       )}
 

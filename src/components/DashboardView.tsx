@@ -37,6 +37,7 @@ import { DEFAULT_TOUR_ID, initializeWayanadTourData, logActivity } from '../lib/
 import { WAYANAD_ASSETS, formatRelativeTime } from '../lib/files.ts';
 import { uploadFileWithProgress } from '../lib/uploadClient.ts';
 import { SafeMediaImage, UserAvatar } from './BrandMark.tsx';
+import { PhotoZoomModal, type ZoomPhotoItem } from './PhotoZoomModal.tsx';
 import type {
   Tour,
   ItineraryItem,
@@ -94,6 +95,7 @@ export function DashboardView({
   const [slideError, setSlideError] = useState<string | null>(null);
   const [togglingId, setTogglingId] = useState<string | null>(null);
   const slideInputRef = useRef<HTMLInputElement>(null);
+  const [zoomViewer, setZoomViewer] = useState<{ items: ZoomPhotoItem[]; index: number } | null>(null);
 
   const loadDashboard = async () => {
     setLoading(true);
@@ -389,14 +391,29 @@ export function DashboardView({
         >
           <div className="relative aspect-[16/10] lg:aspect-auto lg:flex-1 lg:min-h-[300px] bg-slate-900 overflow-hidden">
           {spotlightSlides.map((s, idx) => (
-            <div
+            <button
               key={s.id}
-              className={`absolute inset-0 transition-opacity duration-700 ${
+              type="button"
+              onClick={() =>
+                setZoomViewer({
+                  items: spotlightSlides.map((sl) => ({
+                    id: sl.id,
+                    url: sl.url,
+                    title: sl.title,
+                    subtitle: sl.locationName,
+                    filename: `${sl.title}.jpg`,
+                  })),
+                  index: idx,
+                })
+              }
+              aria-label="Click to zoom photo"
+              title="Click to zoom HD"
+              className={`absolute inset-0 transition-opacity duration-700 cursor-zoom-in focus:outline-none ${
                 idx === slideIdx ? 'opacity-100 z-10' : 'opacity-0 z-0 pointer-events-none'
               }`}
             >
               <SafeMediaImage src={s.url} alt={s.title} className="w-full h-full object-cover" />
-            </div>
+            </button>
           ))}
           <div className="absolute inset-0 z-10 bg-gradient-to-t from-slate-950/80 via-transparent to-slate-950/30 pointer-events-none" />
 
@@ -543,25 +560,39 @@ export function DashboardView({
             </button>
           </div>
           <div className="grid grid-cols-5 gap-1 lg:gap-2">
-            {(recentMedia.length > 0
-              ? recentMedia.slice(0, 10).map((m) => ({ id: m.id, url: m.url, title: m.title || 'Photo' }))
-              : [
-                  { id: '1', url: WAYANAD_ASSETS.soochiparaFalls, title: 'Soochipara' },
-                  { id: '2', url: WAYANAD_ASSETS.banasuraDam, title: 'Banasura' },
-                  { id: '3', url: WAYANAD_ASSETS.chembraPeak, title: 'Chembra' },
-                  { id: '4', url: WAYANAD_ASSETS.edakkalCaves, title: 'Edakkal' },
-                  { id: '5', url: WAYANAD_ASSETS.friendsGroup, title: 'Squad' },
-                ]
-            ).map((p) => (
-              <button
-                key={p.id}
-                type="button"
-                onClick={() => onNavigate('gallery')}
-                className="aspect-square rounded-md lg:rounded-xl overflow-hidden bg-slate-100 dark:bg-slate-800 group"
-              >
-                <SafeMediaImage src={p.url} alt={p.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200" />
-              </button>
-            ))}
+            {(() => {
+              const recentTiles =
+                recentMedia.length > 0
+                  ? recentMedia.slice(0, 10).map((m) => ({ id: m.id, url: m.url, title: m.title || 'Photo' }))
+                  : [
+                      { id: '1', url: WAYANAD_ASSETS.soochiparaFalls, title: 'Soochipara' },
+                      { id: '2', url: WAYANAD_ASSETS.banasuraDam, title: 'Banasura' },
+                      { id: '3', url: WAYANAD_ASSETS.chembraPeak, title: 'Chembra' },
+                      { id: '4', url: WAYANAD_ASSETS.edakkalCaves, title: 'Edakkal' },
+                      { id: '5', url: WAYANAD_ASSETS.friendsGroup, title: 'Squad' },
+                    ];
+              return recentTiles.map((p, pIdx) => (
+                <button
+                  key={p.id}
+                  type="button"
+                  onClick={() =>
+                    setZoomViewer({
+                      items: recentTiles.map((rt) => ({
+                        id: rt.id,
+                        url: rt.url,
+                        title: rt.title,
+                        filename: `${rt.title}.jpg`,
+                      })),
+                      index: pIdx,
+                    })
+                  }
+                  title="Click to zoom HD"
+                  className="aspect-square rounded-md lg:rounded-xl overflow-hidden bg-slate-100 dark:bg-slate-800 group cursor-zoom-in"
+                >
+                  <SafeMediaImage src={p.url} alt={p.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200" />
+                </button>
+              ));
+            })()}
           </div>
         </section>
 
@@ -782,6 +813,21 @@ export function DashboardView({
           </div>
         </div>
       )}
+
+      {/* Full-Resolution Photo Zoom Viewer */}
+      <PhotoZoomModal
+        open={Boolean(zoomViewer)}
+        items={zoomViewer?.items || []}
+        initialIndex={zoomViewer?.index ?? 0}
+        onClose={() => setZoomViewer(null)}
+        extraAction={{
+          label: 'Gallery',
+          onClick: () => {
+            setZoomViewer(null);
+            onNavigate('gallery');
+          },
+        }}
+      />
     </div>
   );
 }

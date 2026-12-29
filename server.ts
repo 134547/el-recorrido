@@ -60,6 +60,7 @@ import {
   getSupabaseConfigStatus,
   supabaseCheckTables,
   supabaseCheckStorageTables,
+  supabaseFetchUsers,
   supabaseUpsertUser,
   supabaseRecordUserLoginSuccess,
   supabaseDeleteUser,
@@ -715,28 +716,138 @@ async function buildExpressApp(withWebSockets: boolean): Promise<{
     res.status(201).json({ profile });
   });
 
-  app.post('/api/admin/users/:uid/reset-password', requireAuth, (req: AuthedRequest, res: Response) => {
+  // Super Admin only: list usernames & password reset status (never returns hashes/salts or plaintext passwords)
+  app.get('/api/admin/users/credentials', requireAuth, async (req: AuthedRequest, res: Response) => {
+    if (!req.user!.isAdmin) {
+      res.status(403).json({ error: 'Super Admin access required.' });
+      return;
+    }
+    try {
+      const dbStatus = getDatabaseStatus();
+      const envAdminSet = isEnvAdminPasswordSet();
+      if (isSupabaseConfigured() && dbStatus.supabaseReady) {
+        const sbUsers = await supabaseFetchUsers();
+        const users = sbUsers.map((u) => {
+          const isEnvAdmin = u.username.toLowerCase() === ADMIN_USERNAME && envAdminSet;
+          return {
+            uid: u.uid,
+            username: u.username,
+            displayName: u.display_name || u.username,
+            role: u.role || 'member',
+            status: u.status || 'active',
+            phone: u.phone || '',
+            passwordSet: Boolean(u.password_hash) || isEnvAdmin,
+            passwordSource: isEnvAdmin ? ('env' as const) : ('hashed' as const),
+            createdAt: u.created_at,
+            updatedAt: u.updated_at,
+            lastLoginAt: u.last_login_at || undefined,
+          };
+        });
+        res.json({ source: 'supabase', users });
+        return;
+      }
+
+      const creds = readCredentials();
+      const users = Object.values(creds).map((u) => {
+        const isEnvAdmin = u.username.toLowerCase() === ADMIN_USERNAME && envAdminSet;
+        const priv = getDocData(`users/${u.uid}/private/info`);
+        return {
+          uid: u.uid,
+          username: u.username,
+          displayName: u.displayName || u.username,
+          role: u.role || 'member',
+          status: u.status || 'active',
+          phone: String(priv?.phone || ''),
+          passwordSet: Boolean(u.passwordHash) || isEnvAdmin,
+          passwordSource: isEnvAdmin ? ('env' as const) : ('hashed' as const),
+          createdAt: u.createdAt,
+          updatedAt: u.updatedAt,
+        };
+      });
+      res.json({ source: 'cache', users });
+    } catch (err) {
+      console.error('Admin credentials list error:', err instanceof Error ? err.message : String(err));
+      res.status(500).json({ error: 'Could not load user credentials.' });
+    }
+  });
+
+  app.post('/api/admin/users/:uid/reset-password', requireAuth, async (req: AuthedRequest, res: Response) => {
     if (!req.user!.isAdmin) {
       res.status(403).json({ error: 'Super Admin access required.' });
       return;
     }
     const uid = String(req.params.uid || '');
     const pw = String((req.body as { password?: unknown })?.password || '');
-    if (pw.length < 6) {
-      res.status(400).json({ error: 'New password must be at least 6 characters.' });
+    if (pw.length < 6 || pw.length > 128) {
+      res.status(400).json({ error: 'New password must be 6 to 128 characters.' });
       return;
     }
     const creds = readCredentials();
-    if (!creds[uid]) {
+    let target = creds[uid];
+    let sbExisting: Awaited<ReturnType<typeof supabaseFetchUsers>>[number] | undefined;
+    if (isSupabaseConfigured() && getDatabaseStatus().supabaseReady) {
+      try {
+        const sbUsers = await supabaseFetchUsers();
+        sbExisting = sbUsers.find((u) => u.uid === uid);
+        if (!target && sbExisting) {
+          target = {
+            uid: sbExisting.uid,
+            username: sbExisting.username.toLowerCase(),
+            displayName: sbExisting.display_name,
+            role: sbExisting.role || 'member',
+            status: sbExisting.status || 'active',
+            passwordSalt: sbExisting.password_salt,
+            passwordHash: sbExisting.password_hash,
+            createdAt: sbExisting.created_at,
+            updatedAt: sbExisting.updated_at,
+          };
+          creds[uid] = target;
+        }
+      } catch {
+        // Fall through to local cache / 404 check
+      }
+    }
+    if (!target) {
       res.status(404).json({ error: 'User credential not found.' });
       return;
     }
+    if (target.username.toLowerCase() === ADMIN_USERNAME && isEnvAdminPasswordSet()) {
+      res.status(400).json({ error: 'Primary Super Admin password is managed in server secrets (ADMIN_PASSWORD).' });
+      return;
+    }
     const { salt, hash } = hashPassword(pw);
-    creds[uid].passwordSalt = salt;
-    creds[uid].passwordHash = hash;
-    creds[uid].updatedAt = new Date().toISOString();
+    const now = new Date().toISOString();
+    target.passwordSalt = salt;
+    target.passwordHash = hash;
+    target.updatedAt = now;
+    creds[uid] = target;
     writeCredentials(creds);
-    syncCredToSupabase(uid);
+    if (isSupabaseConfigured() && getDatabaseStatus().supabaseReady) {
+      try {
+        const profile = getDocData(`users/${uid}`);
+        const priv = getDocData(`users/${uid}/private/info`);
+        await supabaseUpsertUser({
+          uid: target.uid,
+          username: target.username,
+          display_name: target.displayName,
+          role: target.role,
+          status: target.status,
+          password_salt: target.passwordSalt,
+          password_hash: target.passwordHash,
+          phone: String(sbExisting?.phone || priv?.phone || ''),
+          bio: String(sbExisting?.bio || profile?.bio || ''),
+          photo_url: String(sbExisting?.photo_url || profile?.photoURL || ''),
+          last_login_at: sbExisting?.last_login_at ?? undefined,
+          login_count: sbExisting?.login_count ?? undefined,
+          created_at: target.createdAt,
+          updated_at: target.updatedAt,
+        });
+      } catch (err) {
+        console.error('Supabase password reset sync failed:', err instanceof Error ? err.message : String(err));
+        res.status(502).json({ error: 'Could not save new password to Supabase.' });
+        return;
+      }
+    }
     revokeSessionsForUser(uid);
     res.json({ ok: true });
   });

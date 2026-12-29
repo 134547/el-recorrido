@@ -37,50 +37,64 @@ async function compressImageForUpload(file: File): Promise<{ blob: Blob; fileNam
     !lower.endsWith('.gif') &&
     !lower.endsWith('.svg');
 
-  // Skip compression for non-images, animated GIFs, SVGs, or already small files (< 350 KB)
-  if (!isCompressible || file.size < 350 * 1024) {
+  // Keep photos up to 3 MB completely untouched in original full resolution (fits serverless body limit after base64)
+  const MAX_ORIGINAL_BYTES = 3 * 1024 * 1024;
+  if (!isCompressible || file.size <= MAX_ORIGINAL_BYTES) {
     return { blob: file, fileName: file.name, mimeType: file.type || 'application/octet-stream' };
   }
+
+  const encodeAttempt = (img: HTMLImageElement, maxEdge: number, quality: number): Promise<Blob | null> => {
+    let { width, height } = img;
+    if (width > maxEdge || height > maxEdge) {
+      if (width >= height) {
+        height = Math.round((height * maxEdge) / width);
+        width = maxEdge;
+      } else {
+        width = Math.round((width * maxEdge) / height);
+        height = maxEdge;
+      }
+    }
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return Promise.resolve(null);
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(img, 0, 0, width, height);
+    return new Promise((res) => {
+      canvas.toBlob((b) => res(b), 'image/jpeg', quality);
+    });
+  };
 
   return new Promise((resolve) => {
     const imgUrl = URL.createObjectURL(file);
     const img = new Image();
-    img.onload = () => {
+    img.onload = async () => {
       try {
-        const MAX_EDGE = 1600;
-        let { width, height } = img;
-        if (width > MAX_EDGE || height > MAX_EDGE) {
-          if (width >= height) {
-            height = Math.round((height * MAX_EDGE) / width);
-            width = MAX_EDGE;
-          } else {
-            width = Math.round((width * MAX_EDGE) / height);
-            height = MAX_EDGE;
+        // High-quality progressive ladder: start at 4K (3840px, q=0.92) so deep zoom stays crisp
+        const ladder: Array<[number, number]> = [
+          [3840, 0.92],
+          [3072, 0.9],
+          [2560, 0.88],
+          [2048, 0.85],
+        ];
+        const targetMaxBytes = 3.1 * 1024 * 1024;
+        let bestBlob: Blob | null = null;
+        for (const [edge, q] of ladder) {
+          const outBlob = await encodeAttempt(img, edge, q);
+          if (outBlob) {
+            bestBlob = outBlob;
+            if (outBlob.size <= targetMaxBytes) break;
           }
         }
-        const canvas = document.createElement('canvas');
-        canvas.width = width;
-        canvas.height = height;
-        const ctx = canvas.getContext('2d');
-        if (!ctx) {
-          URL.revokeObjectURL(imgUrl);
+        URL.revokeObjectURL(imgUrl);
+        if (!bestBlob || bestBlob.size >= file.size) {
           resolve({ blob: file, fileName: file.name, mimeType: file.type || 'image/jpeg' });
           return;
         }
-        ctx.drawImage(img, 0, 0, width, height);
-        canvas.toBlob(
-          (outBlob) => {
-            URL.revokeObjectURL(imgUrl);
-            if (!outBlob || outBlob.size >= file.size) {
-              resolve({ blob: file, fileName: file.name, mimeType: file.type || 'image/jpeg' });
-              return;
-            }
-            const nextName = file.name.replace(/\.[^.]+$/, '.jpg');
-            resolve({ blob: outBlob, fileName: nextName, mimeType: 'image/jpeg' });
-          },
-          'image/jpeg',
-          0.78,
-        );
+        const nextName = file.name.replace(/\.[^.]+$/, '.jpg');
+        resolve({ blob: bestBlob, fileName: nextName, mimeType: 'image/jpeg' });
       } catch {
         URL.revokeObjectURL(imgUrl);
         resolve({ blob: file, fileName: file.name, mimeType: file.type || 'image/jpeg' });

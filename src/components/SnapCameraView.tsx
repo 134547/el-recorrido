@@ -604,7 +604,7 @@ export function SnapCameraView({
         setFlashScreen(true);
         await new Promise((r) => setTimeout(r, 140));
       }
-      const dataUrl = canvas.toDataURL('image/jpeg', 0.92);
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.95);
       setFlashScreen(false);
       stopCamera();
       setCapturedUrl(dataUrl);
@@ -857,7 +857,7 @@ export function SnapCameraView({
 
     // Frame overlay (if photo was uploaded, bake it cleanly)
     drawFrameOnCanvas(ctx, canvas.width, canvas.height, frameStyle);
-    return canvas.toDataURL('image/jpeg', 0.92);
+    return canvas.toDataURL('image/jpeg', 0.95);
   }, [capturedUrl, originalCapturedUrl, showingOriginal, strokes, placedProps, snapText, snapTextY, frameStyle]);
 
   const triggerDownloadUrl = (url: string, fileName: string) => {
